@@ -1,0 +1,93 @@
+export const copy = {
+  join: {
+    heading: 'Hay noches que merecen durar un poco más.',
+    subheading: 'Y esta es una de ellas. Sacá fotos y compartilas con todos.',
+    codePrompt: 'Escaneá el QR de tu mesa para entrar',
+    codeLabel: 'Código',
+    codePlaceholder: 'El código de tu mesa',
+    hostCodePlaceholder: 'El código de anfitrión',
+    namePrompt: '¿Cómo te llamás?',
+    nameLabel: 'Tu nombre',
+    namePlaceholder: 'Para saber de quién es cada foto',
+    submit: 'Entrar',
+    checking: 'Entrando…',
+    wrongCode: 'Ese código no es. Fijate el QR de la mesa.',
+    noCode: 'Buscá el QR en tu mesa y escaneálo con la cámara del celular.',
+    offline: 'No hay señal. Probá de nuevo en un segundo.',
+    privacy: 'Lo que pasa en La Santina queda en La Santina: el álbum es privado.',
+  },
+
+  gallery: {
+    empty: 'Todavía no hay fotos. Sacá la primera.',
+    allPhotos: 'Todas las fotos',
+    loading: 'Cargando las fotos…',
+    by: (name: string) => `Sacada por ${name}`,
+    yours: 'Tuya',
+  },
+
+  upload: {
+    capture: 'Sacar foto',
+    pick: 'Subir del rollo',
+    queued: (n: number) => (n === 1 ? 'Subiendo 1 foto' : `Subiendo ${n} fotos`),
+    waitingForSignal: 'Sin señal. Las guardamos y suben solas cuando vuelva.',
+    done: '¡Listo! Ya está en la pantalla.',
+    failed: 'Esta no pudo subir. Lo seguimos intentando.',
+  },
+
+  screen: {
+    scanToJoin: 'Escaneá y sumá tus fotos',
+    waiting: 'Esperando las primeras fotos',
+    joinHint: 'Sacá fotos y aparecen acá',
+  },
+
+  admin: {
+    heading: 'Administración',
+    codePrompt: 'Código de anfitrión',
+    notHost: 'Ese es un código de invitado. Para entrar acá hace falta el de anfitrión.',
+    tabs: {
+      photos: 'Fotos',
+      guests: 'Invitados',
+      screen: 'Pantalla',
+      event: 'Evento',
+    },
+    hide: 'Ocultar',
+    unhide: 'Mostrar',
+    delete: 'Borrar',
+    restore: 'Recuperar',
+    approve: 'Aprobar',
+    selected: (n: number) => (n === 1 ? '1 seleccionada' : `${n} seleccionadas`),
+    trash: 'Papelera',
+    emptyTrash: 'Vaciar papelera',
+    emptyTrashWarning:
+      'Esto borra los archivos para siempre. No se pueden recuperar.',
+    emptyTrashConfirm: 'Sí, borrar para siempre',
+    moderationMode: 'Revisar antes de mostrar',
+    moderationModeHelp:
+      'Las fotos nuevas esperan tu aprobación antes de ir a la pantalla.',
+    block: 'Bloquear',
+    unblock: 'Desbloquear',
+    blockAndDelete: 'Bloquear y borrar sus fotos',
+    pause: 'Pausar',
+    resume: 'Reanudar',
+    next: 'Siguiente',
+    pin: 'Fijar esta',
+    unpin: 'Soltar',
+    showQr: 'Mostrar el QR',
+    hideQr: 'Ocultar el QR',
+    speed: 'Velocidad',
+    stats: {
+      photos: 'Fotos',
+      guests: 'Invitados',
+      perMinute: 'Por minuto',
+      storage: 'Espacio usado',
+    },
+    regenerateCode: 'Cambiar el código de invitados',
+    download: 'Descargar todo',
+  },
+
+  errors: {
+    generic: 'Algo salió mal. Probá de nuevo.',
+    tooLarge: 'Ese archivo es muy grande.',
+    notAllowed: 'No tenés permiso para hacer eso.',
+  },
+} as const

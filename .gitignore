@@ -10,3 +10,6 @@ downloads
 # Claves de firma: nunca versionar
 signing-key*.jwk
 *.jwk
+
+# Password de la base de Supabase
+.supabase-db-password

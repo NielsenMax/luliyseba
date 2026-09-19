@@ -28,8 +28,9 @@ Las fotos nunca pasan por Supabase, así que el plan gratuito alcanza de sobra.
 
 | Recurso | Estado |
 |---|---|
-| Proyecto Supabase `luliyseba` (`kclmdmzfszqxfkeeksnh`) | listo, region `ca-central-1` |
+| Proyecto Supabase `boda-luliyseba` (`hdqxikptsiezbuvzogte`) | listo, region `sa-east-1` |
 | Migraciones `0001` y `0002` | aplicadas |
+| RLS verificado contra `anon` | sin token no se lee ni se escribe nada |
 | Bucket R2 `luliyseba-media` | creado |
 | Proyecto Pages `luliyseba` | creado, sin deploy |
 | Secrets `SUPABASE_URL`, `SIGNING_KEY_JWK` | cargados |
@@ -111,6 +112,10 @@ Baja todo de R2 (originales y versiones web) a `./downloads`. Necesita `rclone`;
 el script te dice cómo configurarlo.
 
 ## Decisiones que conviene conocer
+
+- **La base vive en `sa-east-1` (São Paulo), no en Estados Unidos ni Canadá.**
+  Medido desde Buenos Aires: ~125 ms contra ~250 ms desde `ca-central-1`. Se
+  nota en cuánto tarda una foto en aparecer en la pantalla del salón.
 
 - **Las fotos se achican en el celular** (2048 px, JPEG 85) antes de subir. Eso
   es lo que hace que la subida sea instantánea con el wifi saturado de un salón.

@@ -1,0 +1,35 @@
+{
+  "name": "luliyseba",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "pages:dev": "wrangler pages dev",
+    "typecheck": "tsc -b --noEmit",
+    "download-all": "bash scripts/download-all.sh"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.116.0",
+    "idb": "^8.0.3",
+    "jose": "^6.2.12",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "react-router-dom": "^7.18.4"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20260919.1",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.0",
+    "vite-plugin-pwa": "^1.3.0",
+    "wrangler": "^4.135.0"
+  }
+}

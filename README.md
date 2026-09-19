@@ -76,7 +76,7 @@ gratuito cubre `*.fernet.cc` pero **un solo nivel**: `media.luliyseba.fernet.cc`
 quedaría sin certificado y necesitaría el Advanced Certificate Manager, que es
 pago.
 
-### 3. Desarrollo
+### 4. Desarrollo
 
 ```bash
 npm install
@@ -86,7 +86,7 @@ npm run pages:dev     # frontend + functions, contra el Supabase real
 Para probar los endpoints en local, poné los mismos valores en `.dev.vars`
 (está en `.gitignore`).
 
-### 4. Deploy
+### 5. Deploy
 
 ```bash
 npm run build

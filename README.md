@@ -24,52 +24,57 @@ Las fotos nunca pasan por Supabase, así que el plan gratuito alcanza de sobra.
 | `/screen#c=CODIGO` | el salón | slideshow a pantalla completa con el QR |
 | `/admin` | los novios | moderar, borrar, controlar la pantalla |
 
+## Estado del aprovisionamiento
+
+| Recurso | Estado |
+|---|---|
+| Proyecto Supabase `luliyseba` (`kclmdmzfszqxfkeeksnh`) | listo, region `ca-central-1` |
+| Migraciones `0001` y `0002` | aplicadas |
+| Bucket R2 `luliyseba-media` | creado |
+| Proyecto Pages `luliyseba` | creado, sin deploy |
+| Secrets `SUPABASE_URL`, `SIGNING_KEY_JWK` | cargados |
+| Secrets `GUEST_CODE`, `HOST_CODE` | **faltan** |
+| Clave de firma importada en Supabase | **falta** |
+| Dominios `luliyseba.fernet.cc` y `luliyseba-media.fernet.cc` | **faltan** |
+
 ## Puesta en marcha
 
-### 1. Supabase
+### 1. Importar la clave de firma en Supabase
+
+Es el paso que desbloquea todo el auth. La clave ya está generada en
+`signing-key.jwk` (ignorada por git) y cargada como secret del Worker; falta
+que Supabase la conozca para poder verificar los tokens que firma `/api/join`.
+
+1. Dashboard → Settings → **JWT signing keys**.
+2. Importar `signing-key.jwk` como **standby key**.
+3. **Rotate key** para activarla.
+
+Después de rotar, **esperá 20 minutos antes de probar**. El endpoint JWKS se
+cachea 10 minutos en el edge de Supabase, así que los tokens recién firmados
+van a ser rechazados hasta que el cache expire. No dejes este paso para el día
+de la fiesta.
+
+### 2. Los dos códigos
 
 ```bash
-supabase link --project-ref <REF>
-supabase db push                      # corre supabase/migrations
-supabase gen signing-key --algorithm ES256 > signing-key.jwk
+wrangler pages secret put GUEST_CODE --project-name luliyseba   # va en el QR de las mesas
+wrangler pages secret put HOST_CODE  --project-name luliyseba   # abre /admin
 ```
 
-Importá `signing-key.jwk` en el dashboard (Authentication > JWT Keys > importar
-como standby) y después tocá **Rotate key** para activarla. Guardá el archivo:
-el Worker firma con esa misma clave.
+Que sean distintos y que el de anfitrión no se pueda adivinar desde el de invitado.
 
-Copiá la URL del proyecto y la publishable key a `.env`:
+### 3. Dominios
 
-```bash
-cp .env.example .env
-```
+En R2 → `luliyseba-media` → Settings, conectá **luliyseba-media.fernet.cc** y
+habilitá acceso público. No es opcional: el endpoint `r2.dev` está rate-limited
+y Cloudflare dice que no es para producción.
 
-### 2. Cloudflare
-
-```bash
-wrangler r2 bucket create luliyseba-media
-```
-
-En el dashboard de R2, conectá el dominio **luliyseba-media.fernet.cc** al bucket y
-habilitá acceso público. Esto no es opcional: el endpoint `r2.dev` está
-rate-limited y Cloudflare dice que no es para producción.
+En Pages → `luliyseba` → Custom domains, agregá **luliyseba.fernet.cc**.
 
 El subdominio de media es hermano y no anidado a propósito. El Universal SSL
 gratuito cubre `*.fernet.cc` pero **un solo nivel**: `media.luliyseba.fernet.cc`
 quedaría sin certificado y necesitaría el Advanced Certificate Manager, que es
-pago. `luliyseba-media.fernet.cc` entra en el certificado gratuito.
-
-La app se sirve en **luliyseba.fernet.cc** (un custom domain del proyecto de
-Pages).
-
-Cargá los secrets:
-
-```bash
-wrangler pages secret put GUEST_CODE        # el que va en el QR de las mesas
-wrangler pages secret put HOST_CODE         # el que abre /admin
-wrangler pages secret put SIGNING_KEY_JWK   # el contenido de signing-key.jwk
-wrangler pages secret put SUPABASE_URL
-```
+pago.
 
 ### 3. Desarrollo
 

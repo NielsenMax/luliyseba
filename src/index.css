@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+/*
+ * Translated from the printed invitation rather than copied: its burgundy and
+ * toile blue inks become surface and accent, and its paper becomes the text.
+ * The app is read in a dark salon at night, where the invitation's pale ground
+ * would blind a phone and wash out the projector.
+ */
+@theme {
+  --color-wine: #1e0e14;
+  --color-wine-deep: #140a0e;
+  --color-cellar: #33161f;
+  --color-cellar-soft: #2a1219;
+  --color-burgundy: #7a1f2e;
+  --color-toile: #9db6e8;
+  --color-toile-dim: #6b82b4;
+  --color-paper: #edece9;
+  --color-blush: #e0879a;
+
+  --font-display: "EB Garamond", Georgia, serif;
+  --font-script: "Parisienne", cursive;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-wine);
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-wine);
+    color: var(--color-paper);
+    font-family: var(--font-display);
+    font-size: 17px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: none;
+  }
+
+  h1,
+  h2 {
+    font-weight: 500;
+    line-height: 1.12;
+    letter-spacing: -0.005em;
+    margin: 0;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-toile);
+    outline-offset: 3px;
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+  }
+}
+
+.wordmark {
+  font-family: var(--font-script);
+  font-weight: 400;
+  line-height: 1;
+}
+
+/*
+ * The one bright moment in an otherwise dark app: a camera flash in a dark
+ * room. Everything else stays quiet so this reads as the act of taking a photo.
+ */
+@keyframes flash {
+  0% { opacity: 0; }
+  12% { opacity: 0.92; }
+  100% { opacity: 0; }
+}
+
+.flash-burst {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #fff8f0;
+  pointer-events: none;
+  animation: flash 420ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flash-burst {
+    animation-duration: 1ms;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms !important;
+  }
+}
+
+@keyframes reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.reveal {
+  animation: reveal var(--reveal-ms, 900ms) ease-out forwards;
+}

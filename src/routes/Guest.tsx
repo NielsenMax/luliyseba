@@ -27,7 +27,7 @@ export function Guest({ session, onLeave }: Props) {
   const [flashing, fireFlash] = useFlash()
 
   const { photos, loading, more, exhausted } = useLivePhotos({ moment })
-  const guests = useGuests()
+  const { guests, reload: refreshGuests } = useGuests()
   const settings = useSettings()
   const challenges = useChallenges()
   const { messages } = useMessages()
@@ -99,6 +99,7 @@ export function Guest({ session, onLeave }: Props) {
             name={names.get(session.guestId) ?? session.name}
             settings={settings}
             onOpen={(list, index) => setViewing({ list, index })}
+            onChanged={refreshGuests}
             onLeave={onLeave}
           />
         )}

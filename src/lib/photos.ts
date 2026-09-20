@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase'
 import { useLiveTable } from './live'
 import type { ContentStatus, Guest, Photo, Settings } from './database.types'
@@ -84,8 +84,9 @@ export function useSettings() {
   return settings
 }
 
-export function useGuests(): Guest[] {
+export function useGuests(): { guests: Guest[]; reload: () => void } {
   const [guests, setGuests] = useState<Guest[]>([])
+  const [epoch, setEpoch] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -101,13 +102,13 @@ export function useGuests(): Guest[] {
       active = false
       window.clearInterval(poll)
     }
-  }, [])
+  }, [epoch])
 
-  return guests
+  return { guests, reload: useCallback(() => setEpoch((n) => n + 1), []) }
 }
 
 export function useGuestNames(): Map<string, string> {
-  const guests = useGuests()
+  const { guests } = useGuests()
   return useMemo(() => new Map(guests.map((guest) => [guest.id, guest.display_name])), [guests])
 }
 

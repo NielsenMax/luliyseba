@@ -158,7 +158,9 @@ lo detecte en la foto de otro. Sin esa lista, "salirse" duraría hasta el
 siguiente barrido.
 
 Lo que **no** hace: su cara puede seguir apareciendo en fotos de otros, como en
-cualquier álbum. El aviso en la app lo dice así.
+cualquier álbum. El aviso en la app lo dice así. Y hay un límite más grande, que
+descubrí probándolo y está contado en la tercera vuelta: sólo puede bloquear una
+cara que alguien ya haya marcado como propia.
 
 En `Evento` hay además **Borrar todas las caras**, para cuando cierren el álbum.
 Las fotos quedan; los vectores no.
@@ -218,11 +220,86 @@ Cinco cosas estaban rotas y ninguna daba error visible.
    fuera de la búsqueda para el resto.
 
 También subí el `inputSize` del detector de 416 a 608. Con 416, una foto de
-cuatro personas devolvía tres caras; con 608 devuelve las cuatro. El proyector
-está enchufado y no tiene nada mejor que hacer entre diapositiva y diapositiva.
+cuatro personas devolvía tres caras; con 608 devuelve las cuatro. Esa decisión
+resultó estar mal y la corregí en la tercera vuelta, más abajo.
 
 Después de los arreglos: 12 caras en 4 fotos, 9 grupos, y **ningún grupo con dos
 caras de la misma foto**. Los recortes de las miniaturas salen centrados.
+
+## Tercera vuelta: lo que rompió subir un selfie
+
+Con el reconocimiento prendido y cuatro fotos propias, el barrido las marcó
+todas procesadas y encontró **cero caras**. Una de ellas es un primer plano
+frontal que ocupa media pantalla.
+
+### Un solo `inputSize` no sirve para una fiesta
+
+El detector encuentra caras dentro de una banda de tamaños alrededor de su
+entrada. Medido sobre ese selfie:
+
+| `inputSize` | caras | score |
+|---|---|---|
+| 224 | 1 | 0.92 |
+| 320 | 1 | **0.98** |
+| 416 | 1 | 0.68 |
+| 512 | **0** | — |
+| 608 | **0** | — |
+
+Cuando subí 416 → 608 para que entrara la foto de cuatro personas, dejé ciego al
+detector para los primeros planos. Una boda tiene las dos cosas: el grupo en la
+mesa y el selfie pegado a la cámara.
+
+Ahora lee cada foto **a 320 y a 608**, y junta los resultados: dos recuadros que
+se pisan más del 40% son la misma cara y gana el de mejor score. Sale el doble
+de trabajo por foto, que es justo lo que al proyector le sobra.
+
+### Una lectura fallida no es una foto sin caras
+
+Si la imagen no cargaba, el barrido guardaba una lista vacía — y guardar una
+lista vacía **marca la foto como procesada**. Indistinguible de una foto de la
+torta, y no se volvía a mirar nunca. Es el mismo final que el bug de caché de la
+segunda vuelta, con otra causa.
+
+Ahora una falla suma un intento y la foto vuelve en la próxima pasada. A los
+tres intentos se da por vencida, así que un archivo roto tampoco tapona la cola.
+
+### Salirse de las caras no tenía vuelta
+
+No había botón para volver, y tampoco se podía escribir: la lista de bloqueo
+guardaba el vector de la cara **y nada más**, así que no había forma de saber
+qué fila era tuya. Le agregué el dueño — que es lo que los grupos ya guardaban,
+o sea que no expone nada nuevo — y ahora el botón existe en las dos direcciones.
+
+### Lo que «no me agrupen» no puede hacer
+
+La lista de bloqueo funciona por identidad: guarda *tu* vector para ignorarlo
+después. Si alguien se excluye **antes** de haberse marcado, no hay vector que
+guardar y el barrido lo agrupa igual. Lo comprobé: me excluí, barrí, y quedaron
+dos caras mías en un grupo.
+
+No es algo que arregle el código — no se puede bloquear una cara que el sistema
+nunca supo que era tuya. Lo que sí hice es dejar de prometerlo: el texto ahora
+dice *«Marcá cuál sos primero: si no, no sabemos qué cara dejar de agrupar»*.
+
+Si les incomoda, la salida es dejar las caras apagadas, o usar **Borrar todas
+las caras** al cerrar el álbum.
+
+### La pantalla tardaba 15 segundos en enterarse
+
+La lista de invitados no está en Realtime, se repuebla cada 15 segundos. Tocabas
+un botón de privacidad y no pasaba nada visible. Ahora el cambio pide la fila de
+nuevo en el momento; el sondeo sigue de red.
+
+### La pestaña de fondo congela el barrido
+
+Chrome frena el trabajo de las pestañas que no se ven, y el detector se cuelga
+esperando un cuadro que no llega. La pantalla del proyector tiene que quedar
+adelante. Está anotado en el README.
+
+Después de los arreglos, sobre las mismas cuatro fotos: dos caras en las dos
+fotos que tienen cara, las dos en un mismo grupo porque son la misma persona, y
+cero en la foto de la mesa y en la captura de pantalla, que es lo correcto.
+Ninguna lectura falló.
 
 ## Cosas que quedaron sin probar con manos de verdad
 

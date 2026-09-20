@@ -34,7 +34,7 @@ La pantalla del salón acepta el código de invitado, pero si entra con el de
 | Recurso | Estado |
 |---|---|
 | Proyecto Supabase `boda-luliyseba` (`hdqxikptsiezbuvzogte`) | listo, region `sa-east-1` |
-| Migraciones `0001` a `0009` | aplicadas |
+| Migraciones `0001` a `0010` | aplicadas |
 | CORS del bucket R2 (`r2-cors.json`) | aplicado: hace falta para leer los píxeles al detectar caras |
 | RLS verificado contra `anon` | sin token no se lee ni se escribe nada |
 | Bucket R2 `luliyseba-media` | creado |
@@ -148,13 +148,18 @@ Corrido contra `luliyseba.fernet.cc` y el proyecto real, no contra local.
 | Cambiarse el nombre / renombrar a otro | lo primero sí, lo segundo sin efecto |
 | Barrido de caras sobre 4 fotos de grupo | 12 caras, 9 grupos, ninguno con dos caras de la misma foto |
 | Miniaturas de cara | recortadas y centradas sobre la foto original |
+| Un primer plano que llena el cuadro | detectado a 320 con score 0.98; a 608 daba cero |
+| Foto de una mesa y captura de pantalla | cero caras, que es lo correcto |
+| Salirse de las caras y volver a entrar | la lista de bloqueo se llena y se vacía; la vista cambia sola |
+| Lectura fallida de una foto | suma un intento y vuelve; a los 3 se da por vencida |
 
 En la pantalla del salón vi en vivo la tarjeta del libro de firmas y la de
 consignas entrando cada 7 diapositivas; el podio lo verifiqué sólo de diseño.
 
-El reconocimiento de caras corrió de punta a punta contra cuatro fotos de grupo
-reales, sacadas con poca luz. Encontró cinco fallas que no daban error visible;
-están contadas en [docs/01-decisiones-fase-2-y-3.md](docs/01-decisiones-fase-2-y-3.md).
+El reconocimiento de caras corrió de punta a punta dos veces: contra cuatro
+fotos de grupo con poca luz, y después contra selfies y fotos de sobremesa.
+Cada vuelta encontró fallas que no daban error visible — nueve en total —,
+contadas en [docs/01-decisiones-fase-2-y-3.md](docs/01-decisiones-fase-2-y-3.md).
 
 Lo que **no** está probado todavía, y solo se prueba con gente y teléfonos de
 verdad: Realtime llegando a la pantalla del salón, la cola de subida completa,
@@ -173,6 +178,10 @@ audio manteniendo apretado en un iPhone.
 - Las caras arrancan **apagadas**. Si las querés, prendelas en `Evento` y dejá
   la pantalla del salón abierta con el código de anfitrión. **Una sola pantalla
   barriendo**: con dos abiertas la segunda no rompe nada, pero tampoco ayuda.
+- **Que la pestaña del proyector quede adelante.** Chrome congela el trabajo de
+  las pestañas de fondo y el barrido se detiene hasta que vuelve a verse.
+- «No me agrupen» sólo puede tapar una cara que el sistema sepa que es tuya. Si
+  alguien se excluye sin haberse marcado antes, el aviso de la app se lo dice.
 - Borrar manda a la papelera y desaparece al instante de todos lados. Los
   archivos recién se van para siempre cuando vaciás la papelera.
 - **Si hay que arreglar algo en caliente, avisá que recarguen.** La app se

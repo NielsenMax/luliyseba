@@ -15,10 +15,11 @@ interface Props {
   name: string
   settings: Settings | null
   onOpen: (list: Photo[], index: number) => void
+  onChanged: () => void
   onLeave: () => void
 }
 
-export function Me({ me, guestId, name, settings, onOpen, onLeave }: Props) {
+export function Me({ me, guestId, name, settings, onOpen, onChanged, onLeave }: Props) {
   const [side, setSide] = useState<'took' | 'appear'>('took')
   const [epoch, setEpoch] = useState(0)
   const [leaving, setLeaving] = useState(false)
@@ -48,6 +49,7 @@ export function Me({ me, guestId, name, settings, onOpen, onLeave }: Props) {
 
   async function rename() {
     await renameMyself(guestId, draft)
+    onChanged()
     setRenaming(false)
   }
 
@@ -131,7 +133,22 @@ export function Me({ me, guestId, name, settings, onOpen, onLeave }: Props) {
         {settings?.faces_enabled !== true ? (
           <p className="mt-2 text-sm text-airmail-dim">{copy.me.faces.off}</p>
         ) : me?.faces_opt_out ? (
-          <p className="mt-2 text-sm text-kraft">{copy.me.faces.optOutOn}</p>
+          <>
+            <p className="mt-2 text-sm text-kraft">{copy.me.faces.optOutOn}</p>
+            <button
+              onClick={() =>
+                void setFacesOptOut(false).then(() => {
+                  onChanged()
+                  reload()
+                  setEpoch((n) => n + 1)
+                })
+              }
+              className="mt-6 rounded-full border border-cream/60 px-5 py-3 text-sm text-cream"
+            >
+              {copy.me.faces.optIn}
+            </button>
+            <p className="mt-2 text-xs text-airmail-dim">{copy.me.faces.optInHint}</p>
+          </>
         ) : (
           <>
             <p className="mt-2 text-sm text-airmail-dim">{copy.me.faces.notice}</p>
@@ -181,6 +198,7 @@ export function Me({ me, guestId, name, settings, onOpen, onLeave }: Props) {
             <button
               onClick={() =>
                 void setFacesOptOut(true).then(() => {
+                  onChanged()
                   reload()
                   setEpoch((n) => n + 1)
                 })
@@ -189,7 +207,9 @@ export function Me({ me, guestId, name, settings, onOpen, onLeave }: Props) {
             >
               {copy.me.faces.optOut}
             </button>
-            <p className="mt-2 text-xs text-airmail-dim">{copy.me.faces.optOutHint}</p>
+            <p className="mt-2 text-xs text-airmail-dim">
+              {claimed.length ? copy.me.faces.optOutHint : copy.me.faces.optOutBlind}
+            </p>
           </>
         )}
       </section>

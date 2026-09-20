@@ -20,6 +20,7 @@ export type Photo = {
   moment: string | null
   challenge_id: string | null
   faces_processed: boolean
+  faces_attempts: number
 }
 
 export type Guest = {
@@ -120,6 +121,7 @@ export type Database = {
     Views: Empty
     Functions: {
       record_faces: { Args: { p_photo_id: string; p_faces: unknown }; Returns: number }
+      note_face_failure: { Args: { p_photo_id: string }; Returns: void }
       photos_with_guest: { Args: { p_guest_id: string }; Returns: Photo[] }
       top_uploaders: { Args: { p_limit: number }; Returns: { display_name: string; photos: number }[] }
       album_stats: { Args: Record<string, never>; Returns: AlbumStats }
@@ -161,6 +163,7 @@ export type PhotoInsert = Omit<
   | 'caption'
   | 'moment'
   | 'faces_processed'
+  | 'faces_attempts'
   | 'challenge_id'
   | 'like_count'
 > & {

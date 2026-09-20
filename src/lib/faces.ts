@@ -40,31 +40,55 @@ function loadEngine(): Promise<Engine> {
   return engine
 }
 
+/** Two scales looking at one face overlap almost exactly; two people standing
+ *  shoulder to shoulder overlap far less than this. */
+const SAME_FACE_OVERLAP = 0.4
+
+function overlap(a: BBox, b: BBox): number {
+  const across = Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x))
+  const down = Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y))
+  const shared = across * down
+  if (shared === 0) return 0
+  return shared / (a.width * a.height + b.width * b.height - shared)
+}
+
 async function facesIn(image: HTMLImageElement): Promise<DetectedFace[]> {
   const faceapi = await loadEngine()
-  const found = await faceapi
-    .detectAllFaces(
-      image,
-      new faceapi.TinyFaceDetectorOptions({
-        inputSize: event.faces.inputSize,
-        scoreThreshold: event.faces.minConfidence,
-      }),
-    )
-    .withFaceLandmarks(true)
-    .withFaceDescriptors()
+  const kept: DetectedFace[] = []
 
-  // Boxes are stored as fractions of the photo so a thumbnail can crop to a
-  // face without knowing what size the photo was detected at.
-  return found.map(({ detection, descriptor }) => ({
-    bbox: {
-      x: detection.box.x / detection.imageWidth,
-      y: detection.box.y / detection.imageHeight,
-      width: detection.box.width / detection.imageWidth,
-      height: detection.box.height / detection.imageHeight,
-    },
-    embedding: [...descriptor],
-    score: detection.score,
-  }))
+  for (const inputSize of event.faces.inputSizes) {
+    const found = await faceapi
+      .detectAllFaces(
+        image,
+        new faceapi.TinyFaceDetectorOptions({
+          inputSize,
+          scoreThreshold: event.faces.minConfidence,
+        }),
+      )
+      .withFaceLandmarks(true)
+      .withFaceDescriptors()
+
+    for (const { detection, descriptor } of found) {
+      // Boxes are stored as fractions of the photo so a thumbnail can crop to a
+      // face without knowing what size the photo was detected at.
+      const face: DetectedFace = {
+        bbox: {
+          x: detection.box.x / detection.imageWidth,
+          y: detection.box.y / detection.imageHeight,
+          width: detection.box.width / detection.imageWidth,
+          height: detection.box.height / detection.imageHeight,
+        },
+        embedding: [...descriptor],
+        score: detection.score,
+      }
+
+      const twin = kept.find((seen) => overlap(seen.bbox, face.bbox) > SAME_FACE_OVERLAP)
+      if (!twin) kept.push(face)
+      else if (face.score > twin.score) kept[kept.indexOf(twin)] = face
+    }
+  }
+
+  return kept
 }
 
 /**
@@ -86,6 +110,8 @@ function loadForReading(url: string): Promise<HTMLImageElement> {
 
 const IDLE_DELAY_MS = 20_000
 const BUSY_DELAY_MS = 1_500
+/** Reads that keep failing are a broken object, not a busy night. */
+const GIVE_UP_AFTER = 3
 
 export interface SweepState {
   pending: number
@@ -94,9 +120,9 @@ export interface SweepState {
 
 /**
  * Runs where the projector runs: the one machine at the party that is plugged
- * in, idle between slides, and already trusted with the host code. A photo that
- * cannot be read is still marked done, so one broken object never parks the
- * queue behind it.
+ * in, idle between slides, and already trusted with the host code. A photo it
+ * fails to read comes back on the next pass until GIVE_UP_AFTER tries, so a
+ * dropped connection costs a retry and a broken object never parks the queue.
  */
 export function useFaceSweeper(enabled: boolean): SweepState {
   const [state, setState] = useState<SweepState>({ pending: 0, working: false })
@@ -115,6 +141,7 @@ export function useFaceSweeper(enabled: boolean): SweepState {
         .eq('faces_processed', false)
         .eq('kind', 'photo')
         .eq('status', 'visible')
+        .lt('faces_attempts', GIVE_UP_AFTER)
 
       const { data } = await supabase
         .from('photos')
@@ -122,6 +149,7 @@ export function useFaceSweeper(enabled: boolean): SweepState {
         .eq('faces_processed', false)
         .eq('kind', 'photo')
         .eq('status', 'visible')
+        .lt('faces_attempts', GIVE_UP_AFTER)
         .order('created_at')
         .limit(event.faces.batchSize)
 
@@ -130,13 +158,16 @@ export function useFaceSweeper(enabled: boolean): SweepState {
 
       for (const photo of batch) {
         if (!active) return
-        let found: DetectedFace[] = []
         try {
-          found = await facesIn(await loadForReading(mediaUrl(photo.web_key)))
+          const found = await facesIn(await loadForReading(mediaUrl(photo.web_key)))
+          await supabase.rpc('record_faces', { p_photo_id: photo.id, p_faces: found })
         } catch (failure) {
+          // Recording an empty result here would file the photo as processed,
+          // which is what a photo of the cake looks like, and it would never be
+          // read again. A counted failure comes back on the next sweep.
           console.error('[luliyseba] no pudimos leer esta foto', photo.id, failure)
+          await supabase.rpc('note_face_failure', { p_photo_id: photo.id })
         }
-        await supabase.rpc('record_faces', { p_photo_id: photo.id, p_faces: found })
       }
 
       if (active) timer = window.setTimeout(tick, batch.length ? BUSY_DELAY_MS : IDLE_DELAY_MS)

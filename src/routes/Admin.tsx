@@ -43,7 +43,7 @@ export function Admin({ onJoined }: { onJoined: (session: Session) => void }) {
 function Console({ session }: { session: Session }) {
   const [tab, setTab] = useState<Tab>('photos')
   const challenges = useChallenges()
-  const guests = useGuests()
+  const { guests } = useGuests()
   const names = useGuestNames()
   const settings = useSettings()
   const stats = useAlbumStats()

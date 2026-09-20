@@ -1,5 +1,6 @@
 import { copy } from '../../copy'
 import { setGuestBlocked, trashGuestPhotos } from '../../lib/admin'
+import { IconBlock, IconRestore, IconTrash } from '../icons'
 import type { Guest, Photo } from '../../lib/database.types'
 
 interface Props {
@@ -19,31 +20,38 @@ export function GuestsPanel({ guests, photos }: Props) {
   )
 
   return (
-    <ul className="divide-y divide-toile/15 px-4 pb-24">
+    <ul className="divide-y divide-toile/15 px-4">
       {ranked.map((guest) => (
-        <li key={guest.id} className="flex items-center justify-between gap-3 py-4">
+        <li key={guest.id} className="flex items-center justify-between gap-3 py-3">
           <div className="min-w-0">
             <p className={`truncate ${guest.blocked ? 'text-paper/40 line-through' : 'text-paper'}`}>
               {guest.display_name}
             </p>
-            <p className="text-sm text-toile-dim">{counts.get(guest.id) ?? 0} fotos</p>
+            <p className="text-sm text-toile-dim tabular-nums">
+              {copy.gallery.count(counts.get(guest.id) ?? 0)}
+            </p>
           </div>
 
           <div className="flex shrink-0 gap-2">
             <button
               onClick={() => void setGuestBlocked(guest.id, !guest.blocked)}
-              className="rounded-full border border-toile/40 px-4 py-2 text-sm"
+              aria-label={guest.blocked ? copy.admin.unblock : copy.admin.block}
+              className={`grid size-12 place-items-center rounded-full border ${
+                guest.blocked ? 'border-blush bg-blush text-wine' : 'border-toile/40 text-paper'
+              }`}
             >
-              {guest.blocked ? copy.admin.unblock : copy.admin.block}
+              {guest.blocked ? <IconRestore /> : <IconBlock />}
             </button>
+
             {!guest.blocked && (
               <button
                 onClick={() =>
                   void setGuestBlocked(guest.id, true).then(() => trashGuestPhotos(guest.id))
                 }
-                className="rounded-full bg-blush px-4 py-2 text-sm text-wine"
+                aria-label={copy.admin.blockAndDelete}
+                className="grid size-12 place-items-center rounded-full border border-blush/60 text-blush"
               >
-                {copy.admin.blockAndDelete}
+                <IconTrash />
               </button>
             )}
           </div>

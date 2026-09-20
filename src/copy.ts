@@ -1,7 +1,7 @@
 export const copy = {
   join: {
     heading: 'Hay noches que merecen durar un poco más.',
-    subheading: 'Y esta es una de ellas. Sacá fotos y compartilas con todos.',
+    subheading: 'Sacá fotos y compartilas con todos.',
     codePrompt: 'Escaneá el QR de tu mesa para entrar',
     codeLabel: 'Código',
     codePlaceholder: 'El código de tu mesa',
@@ -19,10 +19,13 @@ export const copy = {
 
   gallery: {
     empty: 'Todavía no hay fotos. Sacá la primera.',
-    allPhotos: 'Todas las fotos',
+    emptyMine: 'Todavía no sacaste ninguna.',
     loading: 'Cargando las fotos…',
+    count: (n: number) => (n === 1 ? '1 foto' : `${n} fotos`),
+    countMine: (n: number) => (n === 1 ? '1 tuya' : `${n} tuyas`),
+    mine: 'Ver solo mis fotos',
+    close: 'Cerrar',
     by: (name: string) => `Sacada por ${name}`,
-    yours: 'Tuya',
   },
 
   upload: {

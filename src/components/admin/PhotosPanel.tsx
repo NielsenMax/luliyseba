@@ -1,12 +1,14 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { copy } from '../../copy'
 import { mediaUrl } from '../../lib/media'
 import { purgeDeleted, setPhotoStatus, updateSettings } from '../../lib/admin'
+import { IconButton } from './IconButton'
+import { IconCheck, IconHide, IconPin, IconRestore, IconShow, IconTrash } from '../icons'
 import type { Photo, PhotoStatus } from '../../lib/database.types'
 
 const FILTERS: { status: PhotoStatus; label: string }[] = [
   { status: 'visible', label: 'En la pantalla' },
-  { status: 'pending', label: 'Esperando aprobación' },
+  { status: 'pending', label: 'Esperando' },
   { status: 'hidden', label: 'Ocultas' },
   { status: 'deleted', label: copy.admin.trash },
 ]
@@ -28,13 +30,12 @@ export function PhotosPanel({ photos }: { photos: Photo[] }) {
     })
   }
 
-  async function act(action: () => Promise<void>) {
-    await action()
-    setSelected(new Set())
+  function act(action: () => Promise<void>) {
+    void action().then(() => setSelected(new Set()))
   }
 
   return (
-    <section className="pb-32">
+    <section className="pb-36">
       <div className="flex gap-2 overflow-x-auto px-4 py-3">
         {FILTERS.map(({ status, label }) => (
           <button
@@ -43,121 +44,125 @@ export function PhotosPanel({ photos }: { photos: Photo[] }) {
               setFilter(status)
               setSelected(new Set())
             }}
-            className={`shrink-0 rounded-full px-4 py-2 text-sm ${
+            className={`shrink-0 rounded-full px-4 py-2.5 text-sm ${
               filter === status ? 'bg-blush text-wine' : 'bg-cellar text-paper/70'
             }`}
           >
-            {label} ({photos.filter((photo) => photo.status === status).length})
+            {label} {photos.filter((photo) => photo.status === status).length}
           </button>
         ))}
       </div>
 
-      <div className="grid grid-cols-3 gap-1 px-1 sm:grid-cols-5">
-        {shown.map((photo) => (
-          <button
-            key={photo.id}
-            onClick={() => toggle(photo.id)}
-            className={`relative aspect-square overflow-hidden rounded ${
-              selected.has(photo.id) ? 'ring-3 ring-blush' : ''
-            }`}
-          >
-            <img
-              src={mediaUrl(photo.web_key)}
-              alt=""
-              loading="lazy"
-              className="h-full w-full object-cover"
-            />
-          </button>
-        ))}
-      </div>
+      {shown.length === 0 ? (
+        <p className="px-6 py-16 text-center text-toile-dim">No hay fotos acá.</p>
+      ) : (
+        <div className="grid grid-cols-3 gap-0.5 sm:grid-cols-5">
+          {shown.map((photo) => (
+            <button
+              key={photo.id}
+              onClick={() => toggle(photo.id)}
+              aria-pressed={selected.has(photo.id)}
+              className={`relative aspect-square overflow-hidden ${
+                selected.has(photo.id) ? 'ring-3 ring-inset ring-blush' : ''
+              }`}
+            >
+              <img
+                src={mediaUrl(photo.web_key)}
+                alt=""
+                loading="lazy"
+                className="size-full object-cover"
+              />
+              {selected.has(photo.id) && (
+                <span className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-blush text-wine">
+                  <IconCheck className="size-4" />
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
 
       {ids.length > 0 && (
         <div
-          className="fixed inset-x-0 bottom-0 z-20 flex flex-wrap gap-2 bg-cellar px-4 pt-4"
-          style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}
+          className="fixed inset-x-0 z-20 border-t border-toile/15 bg-cellar px-4 py-3"
+          style={{ bottom: 'calc(var(--tabbar-height) + env(safe-area-inset-bottom))' }}
         >
-          <span className="w-full text-sm text-toile">{copy.admin.selected(ids.length)}</span>
+          <p className="pb-2 text-sm text-toile">{copy.admin.selected(ids.length)}</p>
 
-          {filter === 'pending' && (
-            <Action onClick={() => act(() => setPhotoStatus(ids, 'visible'))}>
-              {copy.admin.approve}
-            </Action>
-          )}
-          {filter === 'visible' && (
-            <Action onClick={() => act(() => setPhotoStatus(ids, 'hidden'))}>
-              {copy.admin.hide}
-            </Action>
-          )}
-          {filter === 'hidden' && (
-            <Action onClick={() => act(() => setPhotoStatus(ids, 'visible'))}>
-              {copy.admin.unhide}
-            </Action>
-          )}
-          {filter === 'deleted' && (
-            <Action onClick={() => act(() => setPhotoStatus(ids, 'visible'))}>
-              {copy.admin.restore}
-            </Action>
-          )}
-
-          {filter !== 'deleted' && ids.length === 1 && (
-            <Action onClick={() => act(() => updateSettings({ screen_pinned_photo_id: ids[0]! }))}>
-              {copy.admin.pin}
-            </Action>
-          )}
-          {filter !== 'deleted' && (
-            <Action danger onClick={() => act(() => setPhotoStatus(ids, 'deleted'))}>
-              {copy.admin.delete}
-            </Action>
-          )}
+          <div className="flex gap-2 overflow-x-auto">
+            {filter === 'pending' && (
+              <IconButton
+                icon={<IconCheck />}
+                label={copy.admin.approve}
+                onClick={() => act(() => setPhotoStatus(ids, 'visible'))}
+              />
+            )}
+            {filter === 'visible' && (
+              <IconButton
+                icon={<IconHide />}
+                label={copy.admin.hide}
+                onClick={() => act(() => setPhotoStatus(ids, 'hidden'))}
+              />
+            )}
+            {(filter === 'hidden' || filter === 'deleted') && (
+              <IconButton
+                icon={filter === 'deleted' ? <IconRestore /> : <IconShow />}
+                label={filter === 'deleted' ? copy.admin.restore : copy.admin.unhide}
+                onClick={() => act(() => setPhotoStatus(ids, 'visible'))}
+              />
+            )}
+            {filter !== 'deleted' && ids.length === 1 && (
+              <IconButton
+                icon={<IconPin />}
+                label={copy.admin.pin}
+                onClick={() => act(() => updateSettings({ screen_pinned_photo_id: ids[0]! }))}
+              />
+            )}
+            {filter !== 'deleted' && (
+              <IconButton
+                icon={<IconTrash />}
+                label={copy.admin.delete}
+                tone="danger"
+                onClick={() => act(() => setPhotoStatus(ids, 'deleted'))}
+              />
+            )}
+          </div>
         </div>
       )}
 
       {filter === 'deleted' && shown.length > 0 && ids.length === 0 && (
         <div className="px-4 py-6">
           {confirmingPurge ? (
-            <div className="rounded-lg border border-blush/40 p-4">
+            <div className="rounded-2xl border border-blush/40 p-4">
               <p className="text-sm text-paper/80">{copy.admin.emptyTrashWarning}</p>
               <div className="mt-4 flex gap-2">
-                <Action
-                  danger
-                  onClick={async () => {
-                    await purgeDeleted(shown)
-                    setConfirmingPurge(false)
+                <button
+                  onClick={() => {
+                    void purgeDeleted(shown).then(() => setConfirmingPurge(false))
                   }}
+                  className="rounded-full bg-blush px-5 py-3 text-wine"
                 >
                   {copy.admin.emptyTrashConfirm}
-                </Action>
-                <Action onClick={async () => setConfirmingPurge(false)}>Cancelar</Action>
+                </button>
+                <button
+                  onClick={() => setConfirmingPurge(false)}
+                  className="rounded-full border border-toile/40 px-5 py-3"
+                >
+                  Cancelar
+                </button>
               </div>
             </div>
           ) : (
-            <Action danger onClick={async () => setConfirmingPurge(true)}>
+            <button
+              onClick={() => setConfirmingPurge(true)}
+              className="flex items-center gap-2 rounded-full border border-blush/60 px-5 py-3 text-blush"
+            >
+              <IconTrash className="size-5" />
               {copy.admin.emptyTrash}
-            </Action>
+            </button>
           )}
         </div>
       )}
     </section>
-  )
-}
-
-function Action({
-  children,
-  onClick,
-  danger = false,
-}: {
-  children: ReactNode
-  onClick: () => Promise<void>
-  danger?: boolean
-}) {
-  return (
-    <button
-      onClick={() => void onClick()}
-      className={`rounded-full px-5 py-3 ${
-        danger ? 'bg-blush text-wine' : 'border border-toile/40 text-paper'
-      }`}
-    >
-      {children}
-    </button>
   )
 }

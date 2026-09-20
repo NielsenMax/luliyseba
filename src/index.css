@@ -17,7 +17,11 @@
   --color-paper: #edece9;
   --color-blush: #e0879a;
 
+  /* Two voices. The serif is the wedding's, on the surfaces guests read once:
+     the door and the projector. The sans is the app's, on everything they
+     operate in the dark with one thumb. */
   --font-display: "EB Garamond", Georgia, serif;
+  --font-ui: "Instrument Sans", system-ui, sans-serif;
   --font-script: "Parisienne", cursive;
 }
 
@@ -31,15 +35,16 @@
     margin: 0;
     background-color: var(--color-wine);
     color: var(--color-paper);
-    font-family: var(--font-display);
-    font-size: 17px;
-    line-height: 1.55;
+    font-family: var(--font-ui);
+    font-size: 16px;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     overscroll-behavior-y: none;
   }
 
   h1,
   h2 {
+    font-family: var(--font-display);
     font-weight: 500;
     line-height: 1.12;
     letter-spacing: -0.005em;
@@ -54,6 +59,21 @@
   button {
     font: inherit;
     color: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* The admin's tab bar owns the bottom of the screen, and the selection bar
+     has to clear it. Both read this height from here. */
+  :root {
+    --tabbar-height: 4.25rem;
+  }
+
+  /* Every tile and control is a tap target; text selection only fires the
+     iOS callout menu mid-party. */
+  button,
+  .tile {
+    -webkit-user-select: none;
+    user-select: none;
   }
 }
 
@@ -61,6 +81,70 @@
   font-family: var(--font-script);
   font-weight: 400;
   line-height: 1;
+}
+
+.prose-display {
+  font-family: var(--font-display);
+}
+
+/* Phone cameras shoot portrait, so the feed's tiles are portrait too: a square
+   crop cuts the heads off the group shots this album is made of. */
+.tile {
+  aspect-ratio: 3 / 4;
+}
+
+/*
+ * The shutter. A ring and a disc, the one shape every guest already knows how
+ * to press, and the only bright thing on the screen. Its ring is also the
+ * upload indicator, so the progress of a photo lives on the control that sent
+ * it instead of in a sentence somewhere else.
+ */
+.shutter {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  border: 2px solid var(--color-blush);
+  background: transparent;
+  transition: transform 140ms ease-out;
+}
+
+.shutter::after {
+  content: "";
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: var(--color-blush);
+  transition: transform 140ms ease-out;
+}
+
+.shutter:active::after {
+  transform: scale(0.86);
+}
+
+.shutter:disabled {
+  border-color: var(--color-toile-dim);
+}
+
+.shutter:disabled::after {
+  background: var(--color-toile-dim);
+}
+
+/* Queued uploads sweep the ring. The disc stays put so the button still reads
+   as pressable while it turns. */
+.shutter-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--color-toile);
+  animation: sweep 900ms linear infinite;
+}
+
+@keyframes sweep {
+  to { transform: rotate(360deg); }
 }
 
 /*
@@ -82,17 +166,6 @@
   animation: flash 420ms ease-out forwards;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .flash-burst {
-    animation-duration: 1ms;
-  }
-  *,
-  *::before,
-  *::after {
-    transition-duration: 1ms !important;
-  }
-}
-
 @keyframes reveal {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -100,4 +173,20 @@
 
 .reveal {
   animation: reveal var(--reveal-ms, 900ms) ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flash-burst {
+    animation-duration: 1ms;
+  }
+  .shutter-ring {
+    animation: none;
+    border-color: var(--color-toile);
+    opacity: 0.5;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms !important;
+  }
 }

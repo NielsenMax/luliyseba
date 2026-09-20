@@ -50,54 +50,47 @@ export function Join({ onJoined, hostOnly = false }: Props) {
   }
 
   return (
-    <main className="relative isolate mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-12">
+    <main
+      className="relative isolate mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-10"
+      style={{ paddingBottom: 'calc(2.5rem + env(safe-area-inset-bottom))' }}
+    >
       <ToileBackdrop />
+
       <Wordmark className="text-5xl text-blush" />
+      <p className="mt-3 text-sm text-toile-dim">{event.dateLabel}</p>
 
-      <p className="mt-2 text-sm tracking-wide text-toile-dim">{event.dateLabel}</p>
-
-      <hr className="my-8 border-0 border-t border-toile/30" />
-
-      <h1 className="text-[2rem] text-paper">
+      <h1 className="mt-10 text-[1.9rem] text-paper">
         {hostOnly ? copy.admin.heading : copy.join.heading}
       </h1>
 
-      {!hostOnly && (
-        <p className="mt-3 max-w-[52ch] text-paper/70">{copy.join.subheading}</p>
-      )}
+      {!hostOnly && <p className="mt-3 text-paper/70">{copy.join.subheading}</p>}
 
-      <form onSubmit={submit} className="mt-10 flex flex-col gap-5">
+      <form onSubmit={submit} className="mt-8 flex flex-col gap-4">
         {!codeCameFromQr && (
-          <label className="flex flex-col gap-2">
-            <span className="text-sm text-toile">
-              {hostOnly ? copy.admin.codePrompt : copy.join.codeLabel}
-            </span>
-            <input
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder={hostOnly ? copy.join.hostCodePlaceholder : copy.join.codePlaceholder}
-              autoCapitalize="none"
-              autoComplete="off"
-              required
-              className="rounded-lg border border-toile/25 bg-cellar-soft px-4 py-3 text-paper
-                         placeholder:text-paper/30 focus:border-toile"
-            />
-          </label>
+          <input
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder={hostOnly ? copy.join.hostCodePlaceholder : copy.join.codePlaceholder}
+            aria-label={hostOnly ? copy.admin.codePrompt : copy.join.codeLabel}
+            autoCapitalize="none"
+            autoComplete="off"
+            required
+            className="rounded-2xl border border-toile/25 bg-cellar-soft px-5 py-4 text-lg
+                       text-paper placeholder:text-paper/35 focus:border-toile"
+          />
         )}
 
-        <label className="flex flex-col gap-2">
-          <span className="text-sm text-toile">{copy.join.namePrompt}</span>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={copy.join.namePlaceholder}
-            maxLength={40}
-            autoComplete="name"
-            required
-            className="rounded-lg border border-toile/25 bg-cellar-soft px-4 py-3 text-paper
-                       placeholder:text-paper/30 focus:border-toile"
-          />
-        </label>
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder={copy.join.namePrompt}
+          aria-label={copy.join.namePrompt}
+          maxLength={40}
+          autoComplete="name"
+          required
+          className="rounded-2xl border border-toile/25 bg-cellar-soft px-5 py-4 text-lg
+                     text-paper placeholder:text-paper/35 focus:border-toile"
+        />
 
         {error && (
           <p role="alert" className="text-sm text-blush">
@@ -108,7 +101,7 @@ export function Join({ onJoined, hostOnly = false }: Props) {
         <button
           type="submit"
           disabled={busy}
-          className="mt-2 rounded-full bg-blush px-6 py-4 text-lg text-wine
+          className="mt-2 rounded-full bg-blush py-5 text-lg font-medium text-wine
                      transition-opacity disabled:opacity-50"
         >
           {busy ? copy.join.checking : copy.join.submit}
@@ -116,7 +109,7 @@ export function Join({ onJoined, hostOnly = false }: Props) {
       </form>
 
       {!hostOnly && (
-        <p className="mt-10 text-sm text-toile-dim">{copy.join.privacy}</p>
+        <p className="mt-8 text-sm text-toile-dim">{copy.join.privacy}</p>
       )}
     </main>
   )

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { event } from '../../event.config'
 import { copy } from '../copy'
 import type { Session } from '../lib/session'
 import { useGuestNames, useLivePhotos } from '../lib/photos'
@@ -8,6 +7,7 @@ import { mediaUrl } from '../lib/media'
 import { Flash, useFlash } from '../components/Flash'
 import { Wordmark } from '../components/Wordmark'
 import { PhotoViewer } from '../components/PhotoViewer'
+import { IconLibrary } from '../components/icons'
 import type { Photo } from '../lib/database.types'
 
 export function Gallery({ session }: { session: Session }) {
@@ -15,12 +15,16 @@ export function Gallery({ session }: { session: Session }) {
   const names = useGuestNames()
   const [queue, setQueue] = useState<QueueState>({ pending: 0, stalled: false })
   const [viewing, setViewing] = useState<Photo | null>(null)
+  const [onlyMine, setOnlyMine] = useState(false)
   const [flashing, fireFlash] = useFlash()
 
   const cameraInput = useRef<HTMLInputElement>(null)
   const rollInput = useRef<HTMLInputElement>(null)
 
   useEffect(() => subscribeToQueue(setQueue), [])
+
+  const shown = onlyMine ? photos.filter((photo) => photo.guest_id === session.guestId) : photos
+  const initial = session.name.trim().charAt(0).toUpperCase() || '?'
 
   async function accept(files: FileList | null) {
     if (!files?.length) return
@@ -29,39 +33,44 @@ export function Gallery({ session }: { session: Session }) {
   }
 
   return (
-    <div className="min-h-dvh pb-40">
+    <div className="min-h-dvh">
       <Flash firing={flashing} />
 
-      <header className="sticky top-0 z-10 flex items-baseline justify-between
-                         bg-wine/90 px-5 py-4 backdrop-blur">
-        <Wordmark className="text-2xl text-blush" />
-        <span className="text-sm text-toile-dim">{event.dateLabel}</span>
+      <header
+        className="sticky top-0 z-10 flex items-center justify-between gap-4
+                   bg-wine/90 px-4 py-3 backdrop-blur"
+        style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top))' }}
+      >
+        <Wordmark className="text-xl text-blush" />
+        <p className="text-sm text-toile-dim tabular-nums">
+          {onlyMine ? copy.gallery.countMine(shown.length) : copy.gallery.count(shown.length)}
+        </p>
       </header>
 
-      {loading && <p className="px-5 py-16 text-center text-toile-dim">{copy.gallery.loading}</p>}
-
-      {!loading && photos.length === 0 && (
-        <p className="px-5 py-16 text-center text-toile-dim">{copy.gallery.empty}</p>
-      )}
-
-      <div className="columns-2 gap-2 px-2 sm:columns-3 lg:columns-4">
-        {photos.map((photo) => (
-          <button
-            key={photo.id}
-            onClick={() => setViewing(photo)}
-            className="mb-2 block w-full overflow-hidden rounded-md bg-cellar-soft"
-          >
-            <img
-              src={mediaUrl(photo.web_key)}
-              width={photo.width}
-              height={photo.height}
-              loading="lazy"
-              alt={copy.gallery.by(names.get(photo.guest_id) ?? '')}
-              className="w-full"
-            />
-          </button>
-        ))}
-      </div>
+      <main className="pb-44">
+        {loading ? (
+          <Empty>{copy.gallery.loading}</Empty>
+        ) : shown.length === 0 ? (
+          <Empty>{onlyMine ? copy.gallery.emptyMine : copy.gallery.empty}</Empty>
+        ) : (
+          <div className="grid grid-cols-2 gap-0.5 sm:grid-cols-3 lg:grid-cols-4">
+            {shown.map((photo) => (
+              <button
+                key={photo.id}
+                onClick={() => setViewing(photo)}
+                className="tile overflow-hidden bg-cellar-soft"
+              >
+                <img
+                  src={mediaUrl(photo.web_key)}
+                  loading="lazy"
+                  alt={copy.gallery.by(names.get(photo.guest_id) ?? '')}
+                  className="size-full object-cover"
+                />
+              </button>
+            ))}
+          </div>
+        )}
+      </main>
 
       {viewing && (
         <PhotoViewer
@@ -71,30 +80,50 @@ export function Gallery({ session }: { session: Session }) {
         />
       )}
 
-      <footer
-        className="fixed inset-x-0 bottom-0 z-20 flex flex-col items-center gap-3
-                   bg-gradient-to-t from-wine via-wine to-transparent px-5 pt-10"
-        style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}
+      <nav
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-3 items-center
+                   bg-gradient-to-t from-wine via-wine to-transparent px-6 pt-12"
+        style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}
       >
+        <button
+          onClick={() => rollInput.current?.click()}
+          aria-label={copy.upload.pick}
+          className="justify-self-start p-4 text-toile"
+        >
+          <IconLibrary className="size-7" />
+        </button>
+
+        <div className="justify-self-center">
+          <button
+            onClick={() => cameraInput.current?.click()}
+            aria-label={copy.upload.capture}
+            className="shutter"
+          >
+            {queue.pending > 0 && !queue.stalled && <span className="shutter-ring" aria-hidden />}
+          </button>
+        </div>
+
+        <button
+          onClick={() => setOnlyMine((on) => !on)}
+          aria-pressed={onlyMine}
+          aria-label={copy.gallery.mine}
+          className={`size-12 justify-self-end rounded-full border text-lg ${
+            onlyMine
+              ? 'border-blush bg-blush text-wine'
+              : 'border-toile/40 text-toile'
+          }`}
+        >
+          {initial}
+        </button>
+
         {queue.pending > 0 && (
-          <p className="text-sm text-toile" aria-live="polite">
+          <p
+            aria-live="polite"
+            className="col-span-3 mt-3 text-center text-sm text-toile-dim"
+          >
             {queue.stalled ? copy.upload.waitingForSignal : copy.upload.queued(queue.pending)}
           </p>
         )}
-
-        <button
-          onClick={() => cameraInput.current?.click()}
-          className="w-full max-w-xs rounded-full bg-blush px-8 py-5 text-xl text-wine shadow-lg"
-        >
-          {copy.upload.capture}
-        </button>
-
-        <button
-          onClick={() => rollInput.current?.click()}
-          className="text-sm text-toile underline underline-offset-4"
-        >
-          {copy.upload.pick}
-        </button>
 
         <input
           ref={cameraInput}
@@ -112,9 +141,15 @@ export function Gallery({ session }: { session: Session }) {
           hidden
           onChange={(e) => void accept(e.target.files)}
         />
-      </footer>
-
-      <p className="sr-only">{session.name}</p>
+      </nav>
     </div>
+  )
+}
+
+function Empty({ children }: { children: string }) {
+  return (
+    <p className="prose-display mx-auto max-w-[24ch] px-6 py-24 text-center text-xl text-toile-dim">
+      {children}
+    </p>
   )
 }

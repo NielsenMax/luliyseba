@@ -93,6 +93,18 @@
   aspect-ratio: 3 / 4;
 }
 
+/* The viewer swipes photo to photo on a snap track. Hiding the bar keeps a
+   desktop pointer from seeing scrollbar chrome over a full-bleed photo, and
+   containing the overscroll stops the swipe from navigating the browser back. */
+.swipe-track {
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.swipe-track::-webkit-scrollbar {
+  display: none;
+}
+
 /*
  * The shutter. A ring and a disc, the one shape every guest already knows how
  * to press, and the only bright thing on the screen. Its ring is also the

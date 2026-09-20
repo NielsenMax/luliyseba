@@ -3,8 +3,8 @@ export const event = {
   shortTitle: 'Luli y Seba',
   couple: ['Luli', 'Seba'] as const,
   venue: 'La Santina',
-  date: '2026-11-21',
-  dateLabel: '21 de noviembre',
+  date: '2026-11-14',
+  dateLabel: '14 de noviembre',
   domain: 'luliyseba.fernet.cc',
 
   // Sibling, not nested: Universal SSL covers *.fernet.cc one level only.

@@ -14,7 +14,7 @@ export function Gallery({ session }: { session: Session }) {
   const { photos, loading } = useLivePhotos()
   const names = useGuestNames()
   const [queue, setQueue] = useState<QueueState>({ pending: 0, stalled: false })
-  const [viewing, setViewing] = useState<Photo | null>(null)
+  const [viewing, setViewing] = useState<{ photos: Photo[]; index: number } | null>(null)
   const [onlyMine, setOnlyMine] = useState(false)
   const [flashing, fireFlash] = useFlash()
 
@@ -54,10 +54,10 @@ export function Gallery({ session }: { session: Session }) {
           <Empty>{onlyMine ? copy.gallery.emptyMine : copy.gallery.empty}</Empty>
         ) : (
           <div className="grid grid-cols-2 gap-0.5 sm:grid-cols-3 lg:grid-cols-4">
-            {shown.map((photo) => (
+            {shown.map((photo, position) => (
               <button
                 key={photo.id}
-                onClick={() => setViewing(photo)}
+                onClick={() => setViewing({ photos: shown, index: position })}
                 className="tile overflow-hidden bg-cellar-soft"
               >
                 <img
@@ -74,8 +74,9 @@ export function Gallery({ session }: { session: Session }) {
 
       {viewing && (
         <PhotoViewer
-          photo={viewing}
-          credit={names.get(viewing.guest_id) ?? ''}
+          photos={viewing.photos}
+          startIndex={viewing.index}
+          names={names}
           onClose={() => setViewing(null)}
         />
       )}
@@ -96,10 +97,11 @@ export function Gallery({ session }: { session: Session }) {
           <div className="grid grid-cols-3 items-center">
             <button
               onClick={() => rollInput.current?.click()}
-              aria-label={copy.upload.pick}
-              className="justify-self-start p-3 text-toile"
+              aria-label={copy.upload.pickHint}
+              className="flex flex-col items-center gap-1 justify-self-start px-3 py-1 text-toile"
             >
               <IconLibrary className="size-7" />
+              <span className="text-xs">{copy.upload.pick}</span>
             </button>
 
             <button
@@ -113,12 +115,19 @@ export function Gallery({ session }: { session: Session }) {
             <button
               onClick={() => setOnlyMine((on) => !on)}
               aria-pressed={onlyMine}
-              aria-label={copy.gallery.mine}
-              className={`size-12 justify-self-end rounded-full border text-lg ${
-                onlyMine ? 'border-blush bg-blush text-wine' : 'border-toile/40 text-toile'
-              }`}
+              aria-label={copy.gallery.mineHint}
+              className="flex flex-col items-center gap-1 justify-self-end px-3 py-1"
             >
-              {initial}
+              <span
+                className={`grid size-7 place-items-center rounded-full border text-sm ${
+                  onlyMine ? 'border-blush bg-blush text-wine' : 'border-toile/50 text-toile'
+                }`}
+              >
+                {initial}
+              </span>
+              <span className={`text-xs ${onlyMine ? 'text-blush' : 'text-toile'}`}>
+                {copy.gallery.mine}
+              </span>
             </button>
           </div>
         </div>

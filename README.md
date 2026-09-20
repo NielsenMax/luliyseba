@@ -131,6 +131,10 @@ HEIC y orientación EXIF desde un iPhone, y el test de modo avión.
 - Tené `/admin` abierto en el celular. Ocultar una foto son dos toques.
 - Borrar manda a la papelera y desaparece al instante de todos lados. Los
   archivos recién se van para siempre cuando vaciás la papelera.
+- **Si hay que arreglar algo en caliente, avisá que recarguen.** La app se
+  cachea como PWA: el deploy llega al celular recién en la segunda carga, y
+  las pantallas que ya estaban abiertas siguen con la versión vieja hasta que
+  alguien recarga.
 
 ## El día después
 

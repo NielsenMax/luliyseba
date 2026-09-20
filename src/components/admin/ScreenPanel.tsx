@@ -16,7 +16,6 @@ export function ScreenPanel({ settings }: { settings: Settings | null }) {
         <IconButton
           icon={settings.screen_paused ? <IconPlay /> : <IconPause />}
           label={settings.screen_paused ? copy.admin.resume : copy.admin.pause}
-          tone={settings.screen_paused ? 'active' : 'plain'}
           onClick={() => void updateSettings({ screen_paused: !settings.screen_paused })}
         />
 
@@ -31,14 +30,14 @@ export function ScreenPanel({ settings }: { settings: Settings | null }) {
 
         <IconButton
           icon={<IconQr />}
-          label={settings.screen_show_qr ? copy.admin.hideQr : copy.admin.showQr}
+          label={copy.admin.qr}
           tone={settings.screen_show_qr ? 'active' : 'plain'}
           onClick={() => void updateSettings({ screen_show_qr: !settings.screen_show_qr })}
         />
 
         <IconButton
           icon={<IconShow />}
-          label={copy.admin.moderationMode}
+          label={copy.admin.moderation}
           tone={settings.moderation_enabled ? 'active' : 'plain'}
           onClick={() =>
             void updateSettings({ moderation_enabled: !settings.moderation_enabled })
@@ -46,9 +45,9 @@ export function ScreenPanel({ settings }: { settings: Settings | null }) {
         />
       </div>
 
-      {settings.moderation_enabled && (
-        <p className="-mt-4 text-sm text-toile-dim">{copy.admin.moderationModeHelp}</p>
-      )}
+      <p className="-mt-4 text-sm text-toile-dim">
+        {settings.moderation_enabled ? copy.admin.moderationModeHelp : copy.admin.qrHelp}
+      </p>
 
       <div>
         <p className="mb-2 text-sm text-toile">{copy.admin.speed}</p>

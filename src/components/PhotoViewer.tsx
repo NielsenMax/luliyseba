@@ -24,7 +24,7 @@ export function PhotoViewer({ photo, credit, onClose }: Props) {
       role="dialog"
       aria-modal="true"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-wine-deep/97"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-wine-deep"
     >
       <button
         onClick={onClose}

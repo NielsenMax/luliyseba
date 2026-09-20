@@ -47,7 +47,7 @@ export function Gallery({ session }: { session: Session }) {
         </p>
       </header>
 
-      <main className="pb-44">
+      <main style={{ paddingBottom: 'calc(11rem + env(safe-area-inset-bottom))' }}>
         {loading ? (
           <Empty>{copy.gallery.loading}</Empty>
         ) : shown.length === 0 ? (
@@ -80,50 +80,48 @@ export function Gallery({ session }: { session: Session }) {
         />
       )}
 
-      <nav
-        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-3 items-center
-                   bg-gradient-to-t from-wine via-wine to-transparent px-6 pt-12"
-        style={{ paddingBottom: 'calc(1rem + env(safe-area-inset-bottom))' }}
-      >
-        <button
-          onClick={() => rollInput.current?.click()}
-          aria-label={copy.upload.pick}
-          className="justify-self-start p-4 text-toile"
-        >
-          <IconLibrary className="size-7" />
-        </button>
+      <nav className="fixed inset-x-0 bottom-0 z-20">
+        <div className="h-14 bg-gradient-to-t from-wine to-transparent" />
 
-        <div className="justify-self-center">
-          <button
-            onClick={() => cameraInput.current?.click()}
-            aria-label={copy.upload.capture}
-            className="shutter"
-          >
-            {queue.pending > 0 && !queue.stalled && <span className="shutter-ring" aria-hidden />}
-          </button>
+        <div
+          className="bg-wine px-6 pt-1"
+          style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}
+        >
+          {queue.pending > 0 && (
+            <p aria-live="polite" className="pb-2 text-center text-sm text-toile-dim">
+              {queue.stalled ? copy.upload.waitingForSignal : copy.upload.queued(queue.pending)}
+            </p>
+          )}
+
+          <div className="grid grid-cols-3 items-center">
+            <button
+              onClick={() => rollInput.current?.click()}
+              aria-label={copy.upload.pick}
+              className="justify-self-start p-3 text-toile"
+            >
+              <IconLibrary className="size-7" />
+            </button>
+
+            <button
+              onClick={() => cameraInput.current?.click()}
+              aria-label={copy.upload.capture}
+              className="shutter justify-self-center"
+            >
+              {queue.pending > 0 && !queue.stalled && <span className="shutter-ring" aria-hidden />}
+            </button>
+
+            <button
+              onClick={() => setOnlyMine((on) => !on)}
+              aria-pressed={onlyMine}
+              aria-label={copy.gallery.mine}
+              className={`size-12 justify-self-end rounded-full border text-lg ${
+                onlyMine ? 'border-blush bg-blush text-wine' : 'border-toile/40 text-toile'
+              }`}
+            >
+              {initial}
+            </button>
+          </div>
         </div>
-
-        <button
-          onClick={() => setOnlyMine((on) => !on)}
-          aria-pressed={onlyMine}
-          aria-label={copy.gallery.mine}
-          className={`size-12 justify-self-end rounded-full border text-lg ${
-            onlyMine
-              ? 'border-blush bg-blush text-wine'
-              : 'border-toile/40 text-toile'
-          }`}
-        >
-          {initial}
-        </button>
-
-        {queue.pending > 0 && (
-          <p
-            aria-live="polite"
-            className="col-span-3 mt-3 text-center text-sm text-toile-dim"
-          >
-            {queue.stalled ? copy.upload.waitingForSignal : copy.upload.queued(queue.pending)}
-          </p>
-        )}
 
         <input
           ref={cameraInput}

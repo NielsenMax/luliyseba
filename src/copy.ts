@@ -67,6 +67,7 @@ export const copy = {
     moderationMode: 'Revisar antes de mostrar',
     moderationModeHelp:
       'Las fotos nuevas esperan tu aprobación antes de ir a la pantalla.',
+    qrHelp: 'Resaltado quiere decir que está prendido.',
     block: 'Bloquear',
     unblock: 'Desbloquear',
     blockAndDelete: 'Bloquear y borrar sus fotos',
@@ -75,8 +76,8 @@ export const copy = {
     next: 'Siguiente',
     pin: 'Fijar esta',
     unpin: 'Soltar',
-    showQr: 'Mostrar el QR',
-    hideQr: 'Ocultar el QR',
+    qr: 'QR',
+    moderation: 'Moderar',
     speed: 'Velocidad',
     stats: {
       photos: 'Fotos',

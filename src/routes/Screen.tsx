@@ -68,7 +68,7 @@ function Slideshow() {
 
   if (!current) {
     return (
-      <main className="flex min-h-dvh flex-col items-center justify-center bg-wine-deep">
+      <main className="prose-display flex min-h-dvh flex-col items-center justify-center bg-wine-deep">
         <Wordmark className="text-7xl text-blush" />
         <p className="mt-6 text-2xl text-toile-dim">{copy.screen.waiting}</p>
         {qr && settings?.screen_show_qr !== false && (
@@ -79,7 +79,7 @@ function Slideshow() {
   }
 
   return (
-    <main className="relative h-dvh w-dvw overflow-hidden bg-wine-deep">
+    <main className="prose-display relative h-dvh w-dvw overflow-hidden bg-wine-deep">
       <img
         src={mediaUrl(current.web_key)}
         alt=""

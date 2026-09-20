@@ -12,7 +12,7 @@ export function EventPanel({ guests, photos }: Props) {
   const live = photos.filter((photo) => photo.status !== 'deleted')
   const since = Date.now() - RECENT_WINDOW_MS
   const recent = live.filter((photo) => Date.parse(photo.created_at) > since)
-  const gigabytes = live.reduce((total, photo) => total + photo.bytes, 0) / 1e9
+  const bytes = live.reduce((total, photo) => total + photo.bytes, 0)
 
   const stats = [
     { label: copy.admin.stats.photos, value: String(live.length) },
@@ -21,7 +21,7 @@ export function EventPanel({ guests, photos }: Props) {
       label: copy.admin.stats.perMinute,
       value: (recent.length / (RECENT_WINDOW_MS / 60000)).toFixed(1),
     },
-    { label: copy.admin.stats.storage, value: `${gigabytes.toFixed(2)} GB` },
+    { label: copy.admin.stats.storage, value: formatSize(bytes) },
   ]
 
   return (
@@ -41,4 +41,12 @@ export function EventPanel({ guests, photos }: Props) {
       </p>
     </div>
   )
+}
+
+/** An album spends most of the night under a gigabyte, and "0.00 GB" tells the
+ *  host nothing about whether the party is filling the bucket. */
+function formatSize(bytes: number): string {
+  if (bytes < 1e6) return `${Math.round(bytes / 1e3)} KB`
+  if (bytes < 1e9) return `${Math.round(bytes / 1e6)} MB`
+  return `${(bytes / 1e9).toFixed(1)} GB`
 }

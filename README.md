@@ -32,10 +32,11 @@ Las fotos nunca pasan por Supabase, así que el plan gratuito alcanza de sobra.
 | Migraciones `0001` y `0002` | aplicadas |
 | RLS verificado contra `anon` | sin token no se lee ni se escribe nada |
 | Bucket R2 `luliyseba-media` | creado |
-| Proyecto Pages `luliyseba` | creado, sin deploy |
+| Proyecto Pages `luliyseba` | desplegado en luliyseba.pages.dev |
 | Secrets `SUPABASE_URL`, `SIGNING_KEY_JWK` | cargados |
-| Secrets `GUEST_CODE`, `HOST_CODE` | **faltan** |
-| Clave de firma importada en Supabase | **falta** |
+| Secrets `GUEST_CODE`, `HOST_CODE` | cargados (provisorios, cambiar) |
+| Repo | github.com/NielsenMax/luliyseba (privado) |
+| Clave de firma importada en Supabase | **falta — bloquea todo el auth** |
 | Dominios `luliyseba.fernet.cc` y `luliyseba-media.fernet.cc` | **faltan** |
 
 ## Puesta en marcha

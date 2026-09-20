@@ -36,9 +36,10 @@ Las fotos nunca pasan por Supabase, así que el plan gratuito alcanza de sobra.
 | Secrets `SUPABASE_URL`, `SIGNING_KEY_JWK` | cargados |
 | Secrets `GUEST_CODE`, `HOST_CODE` | cargados (provisorios, cambiar) |
 | Repo | github.com/NielsenMax/luliyseba (privado) |
-| Clave de firma importada en Supabase | **falta — bloquea todo el auth** |
+| Clave de firma importada en Supabase | importada y rotada (kid `124ac98a…`) |
 | Dominio `luliyseba-media.fernet.cc` → R2 | conectado y sirviendo |
-| Dominio `luliyseba.fernet.cc` → Pages | **falta (solo por dashboard)** |
+| Dominio `luliyseba.fernet.cc` → Pages | conectado, con certificado |
+| Flujo completo verificado en producción | sí, ver abajo |
 
 ## Puesta en marcha
 
@@ -52,10 +53,13 @@ que Supabase la conozca para poder verificar los tokens que firma `/api/join`.
 2. Importar `signing-key.jwk` como **standby key**.
 3. **Rotate key** para activarla.
 
-Después de rotar, **esperá 20 minutos antes de probar**. El endpoint JWKS se
-cachea 10 minutos en el edge de Supabase, así que los tokens recién firmados
-van a ser rechazados hasta que el cache expire. No dejes este paso para el día
-de la fiesta.
+La rotación es **efectiva al instante** para nosotros. El JWKS se cachea 10
+minutos en el edge y otros 10 en las librerías cliente, pero los productos de
+Supabase (Data API, Realtime, Storage) no leen ese cache, y son los únicos que
+verifican nuestros tokens. La espera de 20 minutos aplicaría solo si
+verificáramos los JWT por nuestra cuenta.
+
+Supabase sí impone ~5 minutos entre cambios de estado de una clave.
 
 ### 2. Los dos códigos
 
@@ -95,6 +99,30 @@ Para probar los endpoints en local, poné los mismos valores en `.dev.vars`
 npm run build
 wrangler pages deploy dist
 ```
+
+## Verificación en producción
+
+Corrido contra `luliyseba.fernet.cc` y el proyecto real, no contra local.
+
+| Prueba | Resultado |
+|---|---|
+| Código equivocado en `/api/join` | 403 `wrong_code` |
+| Código de invitado | token con `host: false` |
+| Código de anfitrión | token con `host: true` |
+| Lectura sin token, solo con la publishable key | `[]` en `photos`, `settings` y `guests` |
+| Invitado inserta foto con `guest_id` ajeno | 403, RLS lo rechaza |
+| Token con `host` forjado a `true` | 401, la firma no valida |
+| Subida sin token | 401 |
+| Subida de un content-type no permitido | 415 |
+| Subida, descarga por el dominio de media | 200, bytes idénticos |
+| Anfitrión oculta una foto | aplicado |
+| Invitado intenta ocultar una foto | sin efecto, RLS lo filtra |
+| `/api/purge` con token de anfitrión | borra de R2, deja de servirse |
+| `/api/purge` con token de invitado | 403 `not_allowed` |
+
+Lo que **no** está probado todavía, y solo se prueba con gente y teléfonos de
+verdad: Realtime llegando a la pantalla del salón, la cola de subida completa,
+HEIC y orientación EXIF desde un iPhone, y el test de modo avión.
 
 ## La noche de la fiesta
 

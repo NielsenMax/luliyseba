@@ -1,5 +1,6 @@
 export const copy = {
   join: {
+    monogram: 'L & S',
     heading: 'Hay noches que merecen durar un poco más.',
     subheading: 'Sacá fotos y compartilas con todos.',
     codePrompt: 'Escaneá el QR de tu mesa para entrar',

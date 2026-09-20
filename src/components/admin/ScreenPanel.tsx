@@ -45,19 +45,19 @@ export function ScreenPanel({ settings }: { settings: Settings | null }) {
         />
       </div>
 
-      <p className="-mt-4 text-sm text-toile-dim">
+      <p className="-mt-4 text-sm text-airmail-dim">
         {settings.moderation_enabled ? copy.admin.moderationModeHelp : copy.admin.qrHelp}
       </p>
 
       <div>
-        <p className="mb-2 text-sm text-toile">{copy.admin.speed}</p>
+        <p className="mb-2 text-sm text-airmail">{copy.admin.speed}</p>
         <div className="flex gap-2">
           {SPEEDS.map((ms) => (
             <button
               key={ms}
               onClick={() => void updateSettings({ screen_slide_ms: ms })}
               className={`h-12 flex-1 rounded-2xl text-sm tabular-nums ${
-                settings.screen_slide_ms === ms ? 'bg-blush text-wine' : 'bg-cellar text-paper/70'
+                settings.screen_slide_ms === ms ? 'bg-cream text-burgundy' : 'bg-burgundy-soft text-cream/70'
               }`}
             >
               {ms / 1000}s
@@ -66,7 +66,7 @@ export function ScreenPanel({ settings }: { settings: Settings | null }) {
         </div>
       </div>
 
-      <p className="text-sm text-toile-dim">
+      <p className="text-sm text-airmail-dim">
         Abrí la pantalla del salón en {event.domain}/screen con el mismo código que escanean
         los invitados.
       </p>

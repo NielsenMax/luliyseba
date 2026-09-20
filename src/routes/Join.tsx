@@ -4,7 +4,8 @@ import { copy } from '../copy'
 import { join, leave, type Session } from '../lib/session'
 import { supabase } from '../lib/supabase'
 import { Wordmark } from '../components/Wordmark'
-import { ToileBackdrop } from '../components/ToileBackdrop'
+import { Stamp } from '../components/Stamp'
+import { PostmarkBackdrop } from '../components/PostmarkBackdrop'
 
 function codeFromUrl(): string {
   return new URLSearchParams(location.hash.replace(/^#/, '')).get('c') ?? ''
@@ -51,21 +52,29 @@ export function Join({ onJoined, hostOnly = false }: Props) {
 
   return (
     <main
-      className="relative isolate mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-10"
+      className="relative isolate mx-auto flex min-h-dvh max-w-md flex-col justify-center px-7 py-10"
       style={{ paddingBottom: 'calc(2.5rem + env(safe-area-inset-bottom))' }}
     >
-      <ToileBackdrop />
+      <PostmarkBackdrop />
 
-      <Wordmark className="text-5xl text-blush" />
-      <p className="mt-3 text-sm text-toile-dim">{event.dateLabel}</p>
+      <div className="flex flex-col items-center text-center">
+        <Stamp
+          monogram={copy.join.monogram}
+          year={event.date.slice(0, 4)}
+          className="w-24 text-airmail"
+        />
 
-      <h1 className="mt-10 text-[1.9rem] text-paper">
+        <Wordmark className="mt-6 text-5xl text-cream" />
+        <p className="stamped postal-label mt-3 text-[0.7rem] text-airmail">{event.dateLabel}</p>
+      </div>
+
+      <h1 className="mt-9 text-center text-[1.45rem] text-cream">
         {hostOnly ? copy.admin.heading : copy.join.heading}
       </h1>
 
-      {!hostOnly && <p className="mt-3 text-paper/70">{copy.join.subheading}</p>}
+      {!hostOnly && <p className="mt-3 text-center text-airmail">{copy.join.subheading}</p>}
 
-      <form onSubmit={submit} className="mt-8 flex flex-col gap-4">
+      <form onSubmit={submit} className="mt-8 flex flex-col gap-3">
         {!codeCameFromQr && (
           <input
             value={code}
@@ -75,8 +84,8 @@ export function Join({ onJoined, hostOnly = false }: Props) {
             autoCapitalize="none"
             autoComplete="off"
             required
-            className="rounded-2xl border border-toile/25 bg-cellar-soft px-5 py-4 text-lg
-                       text-paper placeholder:text-paper/35 focus:border-toile"
+            className="stamped rounded-lg border border-airmail/30 bg-burgundy-deep px-5 py-4
+                       text-center text-cream placeholder:text-airmail-dim focus:border-airmail"
           />
         )}
 
@@ -88,12 +97,12 @@ export function Join({ onJoined, hostOnly = false }: Props) {
           maxLength={40}
           autoComplete="name"
           required
-          className="rounded-2xl border border-toile/25 bg-cellar-soft px-5 py-4 text-lg
-                     text-paper placeholder:text-paper/35 focus:border-toile"
+          className="rounded-lg border border-airmail/30 bg-burgundy-deep px-5 py-4
+                     text-center text-cream placeholder:text-airmail-dim focus:border-airmail"
         />
 
         {error && (
-          <p role="alert" className="text-sm text-blush">
+          <p role="alert" className="text-center text-sm text-kraft">
             {error}
           </p>
         )}
@@ -101,7 +110,7 @@ export function Join({ onJoined, hostOnly = false }: Props) {
         <button
           type="submit"
           disabled={busy}
-          className="mt-2 rounded-full bg-blush py-5 text-lg font-medium text-wine
+          className="postal-label mt-2 rounded-lg bg-cream py-4 text-sm text-burgundy
                      transition-opacity disabled:opacity-50"
         >
           {busy ? copy.join.checking : copy.join.submit}
@@ -109,7 +118,7 @@ export function Join({ onJoined, hostOnly = false }: Props) {
       </form>
 
       {!hostOnly && (
-        <p className="mt-8 text-sm text-toile-dim">{copy.join.privacy}</p>
+        <p className="mt-8 text-center text-sm text-airmail-dim">{copy.join.privacy}</p>
       )}
     </main>
   )

@@ -55,7 +55,7 @@ export function PhotoViewer({ photos, startIndex, names, onClose }: Props) {
   const credit = names.get(photos[index]?.guest_id ?? '') ?? ''
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-wine-deep">
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-burgundy-deep">
       <div
         ref={track}
         onScroll={settle}
@@ -91,13 +91,13 @@ export function PhotoViewer({ photos, startIndex, names, onClose }: Props) {
         className="pointer-events-none absolute inset-x-0 flex items-center justify-between px-4"
         style={{ top: 'calc(0.5rem + env(safe-area-inset-top))' }}
       >
-        <p className="text-sm text-paper/60 tabular-nums">
+        <p className="stamped text-xs text-cream/70">
           {copy.gallery.position(index + 1, photos.length)}
         </p>
         <button
           onClick={onClose}
           aria-label={copy.gallery.close}
-          className="pointer-events-auto p-3 text-paper/80"
+          className="pointer-events-auto p-3 text-cream/80"
         >
           <IconClose className="size-7" />
         </button>
@@ -105,7 +105,7 @@ export function PhotoViewer({ photos, startIndex, names, onClose }: Props) {
 
       {credit && (
         <p
-          className="prose-display absolute inset-x-0 text-center text-toile"
+          className="absolute inset-x-0 text-center text-airmail"
           style={{ bottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
         >
           {copy.gallery.by(credit)}

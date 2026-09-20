@@ -14,9 +14,9 @@ interface Props {
  */
 export function IconButton({ icon, label, onClick, tone = 'plain' }: Props) {
   const skin = {
-    plain: 'border-toile/30 text-paper',
-    active: 'border-blush bg-blush text-wine',
-    danger: 'border-blush/60 text-blush',
+    plain: 'border-airmail/30 text-cream',
+    active: 'border-cream bg-cream text-burgundy',
+    danger: 'border-kraft/60 text-kraft',
   }[tone]
 
   return (
@@ -25,7 +25,7 @@ export function IconButton({ icon, label, onClick, tone = 'plain' }: Props) {
       className={`flex min-w-[4.5rem] flex-col items-center gap-1 rounded-2xl border px-3 py-3 ${skin}`}
     >
       {icon}
-      <span className="text-xs leading-tight">{label}</span>
+      <span className="postal-label text-[0.65rem] leading-tight">{label}</span>
     </button>
   )
 }

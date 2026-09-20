@@ -38,11 +38,11 @@ export function Gallery({ session }: { session: Session }) {
 
       <header
         className="sticky top-0 z-10 flex items-center justify-between gap-4
-                   bg-wine/90 px-4 py-3 backdrop-blur"
+                   bg-burgundy/90 px-4 py-3 backdrop-blur"
         style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top))' }}
       >
-        <Wordmark className="text-xl text-blush" />
-        <p className="text-sm text-toile-dim tabular-nums">
+        <Wordmark className="text-xl text-cream" />
+        <p className="stamped text-xs text-airmail">
           {onlyMine ? copy.gallery.countMine(shown.length) : copy.gallery.count(shown.length)}
         </p>
       </header>
@@ -58,7 +58,7 @@ export function Gallery({ session }: { session: Session }) {
               <button
                 key={photo.id}
                 onClick={() => setViewing({ photos: shown, index: position })}
-                className="tile overflow-hidden bg-cellar-soft"
+                className="tile overflow-hidden bg-burgundy-soft"
               >
                 <img
                   src={mediaUrl(photo.web_key)}
@@ -82,14 +82,14 @@ export function Gallery({ session }: { session: Session }) {
       )}
 
       <nav className="fixed inset-x-0 bottom-0 z-20">
-        <div className="h-14 bg-gradient-to-t from-wine to-transparent" />
+        <div className="h-14 bg-gradient-to-t from-burgundy to-transparent" />
 
         <div
-          className="bg-wine px-6 pt-1"
+          className="bg-burgundy px-6 pt-1"
           style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}
         >
           {queue.pending > 0 && (
-            <p aria-live="polite" className="pb-2 text-center text-sm text-toile-dim">
+            <p aria-live="polite" className="pb-2 text-center text-sm text-airmail-dim">
               {queue.stalled ? copy.upload.waitingForSignal : copy.upload.queued(queue.pending)}
             </p>
           )}
@@ -98,10 +98,10 @@ export function Gallery({ session }: { session: Session }) {
             <button
               onClick={() => rollInput.current?.click()}
               aria-label={copy.upload.pickHint}
-              className="flex flex-col items-center gap-1 justify-self-start px-3 py-1 text-toile"
+              className="flex flex-col items-center gap-1 justify-self-start px-3 py-1 text-airmail"
             >
               <IconLibrary className="size-7" />
-              <span className="text-xs">{copy.upload.pick}</span>
+              <span className="postal-label text-[0.65rem]">{copy.upload.pick}</span>
             </button>
 
             <button
@@ -120,12 +120,16 @@ export function Gallery({ session }: { session: Session }) {
             >
               <span
                 className={`grid size-7 place-items-center rounded-full border text-sm ${
-                  onlyMine ? 'border-blush bg-blush text-wine' : 'border-toile/50 text-toile'
+                  onlyMine ? 'border-cream bg-cream text-burgundy' : 'border-airmail/50 text-airmail'
                 }`}
               >
                 {initial}
               </span>
-              <span className={`text-xs ${onlyMine ? 'text-blush' : 'text-toile'}`}>
+              <span
+                className={`postal-label text-[0.65rem] ${
+                  onlyMine ? 'text-cream' : 'text-airmail'
+                }`}
+              >
                 {copy.gallery.mine}
               </span>
             </button>
@@ -155,7 +159,7 @@ export function Gallery({ session }: { session: Session }) {
 
 function Empty({ children }: { children: string }) {
   return (
-    <p className="prose-display mx-auto max-w-[24ch] px-6 py-24 text-center text-xl text-toile-dim">
+    <p className="mx-auto max-w-[24ch] px-6 py-24 text-center text-xl text-airmail-dim">
       {children}
     </p>
   )

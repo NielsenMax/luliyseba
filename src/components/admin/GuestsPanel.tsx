@@ -20,14 +20,14 @@ export function GuestsPanel({ guests, photos }: Props) {
   )
 
   return (
-    <ul className="divide-y divide-toile/15 px-4">
+    <ul className="divide-y divide-airmail/15 px-4">
       {ranked.map((guest) => (
         <li key={guest.id} className="flex items-center justify-between gap-3 py-3">
           <div className="min-w-0">
-            <p className={`truncate ${guest.blocked ? 'text-paper/40 line-through' : 'text-paper'}`}>
+            <p className={`truncate ${guest.blocked ? 'text-cream/40 line-through' : 'text-cream'}`}>
               {guest.display_name}
             </p>
-            <p className="text-sm text-toile-dim tabular-nums">
+            <p className="stamped text-xs text-airmail-dim">
               {copy.gallery.count(counts.get(guest.id) ?? 0)}
             </p>
           </div>
@@ -37,7 +37,7 @@ export function GuestsPanel({ guests, photos }: Props) {
               onClick={() => void setGuestBlocked(guest.id, !guest.blocked)}
               aria-label={guest.blocked ? copy.admin.unblock : copy.admin.block}
               className={`grid size-12 place-items-center rounded-full border ${
-                guest.blocked ? 'border-blush bg-blush text-wine' : 'border-toile/40 text-paper'
+                guest.blocked ? 'border-cream bg-cream text-burgundy' : 'border-airmail/40 text-cream'
               }`}
             >
               {guest.blocked ? <IconRestore /> : <IconBlock />}
@@ -49,7 +49,7 @@ export function GuestsPanel({ guests, photos }: Props) {
                   void setGuestBlocked(guest.id, true).then(() => trashGuestPhotos(guest.id))
                 }
                 aria-label={copy.admin.blockAndDelete}
-                className="grid size-12 place-items-center rounded-full border border-blush/60 text-blush"
+                className="grid size-12 place-items-center rounded-full border border-kraft/60 text-kraft"
               >
                 <IconTrash />
               </button>

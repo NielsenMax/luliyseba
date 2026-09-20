@@ -10,10 +10,10 @@ export const event = {
   // Sibling, not nested: Universal SSL covers *.fernet.cc one level only.
   mediaBaseUrl: 'https://luliyseba-media.fernet.cc',
 
-  // Mirrors --color-wine and --color-blush in src/index.css, which owns the palette.
+  // Mirrors --color-burgundy and --color-cream in src/index.css, which owns the palette.
   manifest: {
-    background: '#1E0E14',
-    accent: '#E0879A',
+    background: '#64252E',
+    accent: '#F4EFE6',
   },
 
   screen: {

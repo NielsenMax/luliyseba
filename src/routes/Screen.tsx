@@ -7,6 +7,8 @@ import { useGuestNames, useLivePhotos, useSettings } from '../lib/photos'
 import { mediaUrl } from '../lib/media'
 import { Join } from './Join'
 import { Wordmark } from '../components/Wordmark'
+import { Stamp } from '../components/Stamp'
+import { PostmarkBackdrop } from '../components/PostmarkBackdrop'
 import type { Photo } from '../lib/database.types'
 
 export function Screen({ onJoined }: { onJoined: (session: Session) => void }) {
@@ -68,18 +70,20 @@ function Slideshow() {
 
   if (!current) {
     return (
-      <main className="prose-display flex min-h-dvh flex-col items-center justify-center bg-wine-deep">
-        <Wordmark className="text-7xl text-blush" />
-        <p className="mt-6 text-2xl text-toile-dim">{copy.screen.waiting}</p>
+      <main className="relative isolate flex min-h-dvh flex-col items-center justify-center bg-burgundy-deep">
+        <PostmarkBackdrop />
+        <Stamp monogram={copy.join.monogram} className="w-28 text-airmail" />
+        <Wordmark className="mt-8 text-7xl text-cream" />
+        <p className="mt-6 text-2xl text-airmail-dim">{copy.screen.waiting}</p>
         {qr && settings?.screen_show_qr !== false && (
-          <img src={qr} alt="" className="mt-12 w-44 rounded-lg" />
+          <img src={qr} alt="" className="mt-12 w-44 rounded-sm p-2" />
         )}
       </main>
     )
   }
 
   return (
-    <main className="prose-display relative h-dvh w-dvw overflow-hidden bg-wine-deep">
+    <main className="relative h-dvh w-dvw overflow-hidden bg-burgundy-deep">
       <img
         src={mediaUrl(current.web_key)}
         alt=""
@@ -105,18 +109,20 @@ function Slideshow() {
       />
 
       <div className="absolute inset-x-0 bottom-0 flex items-end justify-between
-                      bg-gradient-to-t from-wine-deep to-transparent p-10">
+                      bg-gradient-to-t from-burgundy-deep to-transparent p-10">
         <div>
-          <Wordmark className="text-3xl text-blush/80" />
-          <p className="mt-1 text-2xl text-paper/90">
+          <Wordmark className="text-3xl text-cream/80" />
+          <p className="mt-1 text-2xl text-cream/90">
             {copy.gallery.by(names.get(current.guest_id) ?? '')}
           </p>
         </div>
 
         {qr && settings?.screen_show_qr !== false && (
           <div className="text-right">
-            <img src={qr} alt="" className="w-32 rounded-lg" />
-            <p className="mt-2 text-sm text-toile">{copy.screen.scanToJoin}</p>
+            <img src={qr} alt="" className="w-32 rounded-sm" />
+            <p className="postal-label mt-3 text-[0.7rem] text-airmail">
+              {copy.screen.scanToJoin}
+            </p>
           </div>
         )}
       </div>
@@ -136,7 +142,7 @@ function useJoinQr(): string | null {
     if (!joinUrl) return
     void QRCode.toDataURL(joinUrl, {
       margin: 1,
-      color: { dark: '#1E0E14', light: '#EDECE9' },
+      color: { dark: '#64252E', light: '#F4EFE6' },
       width: 512,
     }).then(setDataUrl)
   }, [joinUrl])

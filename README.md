@@ -147,6 +147,13 @@ el script te dice cómo configurarlo.
 
 ## Decisiones que conviene conocer
 
+- **La estética sale de bodaluliyseba.com.ar, no de una foto de la invitación.**
+  Los valores están leídos del sitio: bordó `#64252E`, crema `#F4EFE6`, azul
+  aéreo `#CDD8E4`, y las tres tipografías (Libre Baskerville, Courier Prime,
+  La Belle Aurore) en las mismas proporciones. La app se construye sobre la
+  sección bordó del sitio porque un salón de noche quiere esa mitad de la
+  invitación, no la gris papel.
+
 - **El media se cachea 5 minutos, no un año.** Con `immutable` y un año de
   `max-age`, el edge de Cloudflare seguía sirviendo fotos ya borradas de R2, lo
   que hacía falsa la promesa de "vaciar la papelera". El egress de R2 es

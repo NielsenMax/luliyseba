@@ -28,14 +28,14 @@ export function EventPanel({ guests, photos }: Props) {
     <div className="px-4">
       <dl className="grid grid-cols-2 gap-x-6">
         {stats.map(({ label, value }) => (
-          <div key={label} className="border-b border-toile/15 py-5">
-            <dd className="prose-display text-4xl tabular-nums text-paper">{value}</dd>
-            <dt className="mt-1 text-sm text-toile-dim">{label}</dt>
+          <div key={label} className="border-b border-airmail/15 py-5">
+            <dd className="text-4xl tabular-nums text-cream">{value}</dd>
+            <dt className="postal-label mt-2 text-[0.65rem] text-airmail-dim">{label}</dt>
           </div>
         ))}
       </dl>
 
-      <p className="mt-8 text-sm text-toile-dim">
+      <p className="mt-8 text-sm text-airmail-dim">
         Para bajar todo en calidad original, corré <code>npm run download-all</code> desde la
         computadora.
       </p>

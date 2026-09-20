@@ -1,58 +1,53 @@
 @import "tailwindcss";
 
 /*
- * Translated from the printed invitation rather than copied: its burgundy and
- * toile blue inks become surface and accent, and its paper becomes the text.
- * The app is read in a dark salon at night, where the invitation's pale ground
- * would blind a phone and wash out the projector.
+ * Read off bodaluliyseba.com.ar rather than guessed from a photo: these are the
+ * invitation's own values. The app is built on its burgundy section — cream ink
+ * and sparkles on #64252E — because a salon at night wants that half of the
+ * invitation, not the paper-grey one.
  */
 @theme {
-  --color-wine: #1e0e14;
-  --color-wine-deep: #140a0e;
-  --color-cellar: #33161f;
-  --color-cellar-soft: #2a1219;
-  --color-burgundy: #7a1f2e;
-  --color-toile: #9db6e8;
-  --color-toile-dim: #6b82b4;
-  --color-paper: #edece9;
-  --color-blush: #e0879a;
+  --color-burgundy: #64252e;
+  --color-burgundy-deep: #4a1b22;
+  --color-burgundy-soft: #73303a;
+  --color-cream: #f4efe6;
+  --color-airmail: #cdd8e4;
+  --color-airmail-dim: #93a8c2;
+  --color-kraft: #c6b49a;
 
-  /* Two voices. The serif is the wedding's, on the surfaces guests read once:
-     the door and the projector. The sans is the app's, on everything they
-     operate in the dark with one thumb. */
-  --font-display: "EB Garamond", Georgia, serif;
-  --font-ui: "Instrument Sans", system-ui, sans-serif;
-  --font-script: "Parisienne", cursive;
+  /* The invitation's three voices, kept in its proportions: Baskerville carries
+     almost everything, Courier stamps the dates and counts, the hand signs. */
+  --font-display: "Libre Baskerville", Georgia, serif;
+  --font-stamp: "Courier Prime", "Courier New", monospace;
+  --font-hand: "La Belle Aurore", cursive;
 }
 
 @layer base {
   html {
-    background-color: var(--color-wine);
+    background-color: var(--color-burgundy);
     color-scheme: dark;
   }
 
   body {
     margin: 0;
-    background-color: var(--color-wine);
-    color: var(--color-paper);
-    font-family: var(--font-ui);
-    font-size: 16px;
-    line-height: 1.5;
+    background-color: var(--color-burgundy);
+    color: var(--color-cream);
+    font-family: var(--font-display);
+    font-size: 15px;
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
     overscroll-behavior-y: none;
   }
 
   h1,
   h2 {
-    font-family: var(--font-display);
-    font-weight: 500;
-    line-height: 1.12;
-    letter-spacing: -0.005em;
+    font-weight: 400;
+    line-height: 1.25;
     margin: 0;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-toile);
+    outline: 2px solid var(--color-airmail);
     outline-offset: 3px;
   }
 
@@ -65,7 +60,7 @@
   /* The admin's tab bar owns the bottom of the screen, and the selection bar
      has to clear it. Both read this height from here. */
   :root {
-    --tabbar-height: 4.25rem;
+    --tabbar-height: 4.5rem;
   }
 
   /* Every tile and control is a tap target; text selection only fires the
@@ -78,13 +73,22 @@
 }
 
 .wordmark {
-  font-family: var(--font-script);
+  font-family: var(--font-hand);
   font-weight: 400;
-  line-height: 1;
+  line-height: 1.1;
 }
 
-.prose-display {
-  font-family: var(--font-display);
+/* Every section label on the invitation is set this way: small, wide, quiet. */
+.postal-label {
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+/* Dates and counts are stamped, not typeset — the one place the invitation
+   reaches for the typewriter. */
+.stamped {
+  font-family: var(--font-stamp);
+  letter-spacing: 0.04em;
 }
 
 /* Phone cameras shoot portrait, so the feed's tiles are portrait too: a square
@@ -107,9 +111,10 @@
 
 /*
  * The shutter. A ring and a disc, the one shape every guest already knows how
- * to press, and the only bright thing on the screen. Its ring is also the
- * upload indicator, so the progress of a photo lives on the control that sent
- * it instead of in a sentence somewhere else.
+ * to press. Cream is the brightest thing the invitation allows on burgundy, and
+ * nothing else on screen is this large or this solid, so size carries the
+ * hierarchy that a second accent colour would have. Its ring doubles as the
+ * upload indicator, keeping a photo's progress on the control that sent it.
  */
 .shutter {
   position: relative;
@@ -118,7 +123,7 @@
   width: 78px;
   height: 78px;
   border-radius: 50%;
-  border: 2px solid var(--color-blush);
+  border: 2px solid var(--color-cream);
   background: transparent;
   transition: transform 140ms ease-out;
 }
@@ -128,20 +133,12 @@
   width: 62px;
   height: 62px;
   border-radius: 50%;
-  background: var(--color-blush);
+  background: var(--color-cream);
   transition: transform 140ms ease-out;
 }
 
 .shutter:active::after {
   transform: scale(0.86);
-}
-
-.shutter:disabled {
-  border-color: var(--color-toile-dim);
-}
-
-.shutter:disabled::after {
-  background: var(--color-toile-dim);
 }
 
 /* Queued uploads sweep the ring. The disc stays put so the button still reads
@@ -151,7 +148,7 @@
   inset: -6px;
   border-radius: 50%;
   border: 2px solid transparent;
-  border-top-color: var(--color-toile);
+  border-top-color: var(--color-airmail);
   animation: sweep 900ms linear infinite;
 }
 
@@ -193,7 +190,7 @@
   }
   .shutter-ring {
     animation: none;
-    border-color: var(--color-toile);
+    border-color: var(--color-airmail);
     opacity: 0.5;
   }
   *,

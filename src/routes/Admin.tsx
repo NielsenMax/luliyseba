@@ -45,7 +45,7 @@ function Console() {
   return (
     <div className="min-h-dvh">
       <header
-        className="sticky top-0 z-10 bg-wine/95 px-4 py-3 backdrop-blur"
+        className="sticky top-0 z-10 bg-burgundy/95 px-4 py-3 backdrop-blur"
         style={{ paddingTop: 'calc(0.75rem + env(safe-area-inset-top))' }}
       >
         <h1 className="text-xl">{copy.admin.tabs[tab]}</h1>
@@ -59,7 +59,7 @@ function Console() {
       </main>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-toile/15 bg-cellar-soft"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-airmail/15 bg-burgundy-soft"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         {TABS.map(({ name, icon }) => (
@@ -68,11 +68,11 @@ function Console() {
             onClick={() => setTab(name)}
             aria-current={tab === name}
             className={`flex flex-col items-center gap-1 py-2.5 ${
-              tab === name ? 'text-blush' : 'text-paper/45'
+              tab === name ? 'text-cream' : 'text-airmail-dim'
             }`}
           >
             {icon}
-            <span className="text-xs leading-tight">{copy.admin.tabs[name]}</span>
+            <span className="postal-label text-[0.65rem] leading-tight">{copy.admin.tabs[name]}</span>
           </button>
         ))}
       </nav>

@@ -45,7 +45,7 @@ export function PhotosPanel({ photos }: { photos: Photo[] }) {
               setSelected(new Set())
             }}
             className={`shrink-0 rounded-full px-4 py-2.5 text-sm ${
-              filter === status ? 'bg-blush text-wine' : 'bg-cellar text-paper/70'
+              filter === status ? 'bg-cream text-burgundy' : 'bg-burgundy-soft text-cream/70'
             }`}
           >
             {label} {photos.filter((photo) => photo.status === status).length}
@@ -54,7 +54,7 @@ export function PhotosPanel({ photos }: { photos: Photo[] }) {
       </div>
 
       {shown.length === 0 ? (
-        <p className="px-6 py-16 text-center text-toile-dim">No hay fotos acá.</p>
+        <p className="px-6 py-16 text-center text-airmail-dim">No hay fotos acá.</p>
       ) : (
         <div className="grid grid-cols-3 gap-0.5 sm:grid-cols-5">
           {shown.map((photo) => (
@@ -63,7 +63,7 @@ export function PhotosPanel({ photos }: { photos: Photo[] }) {
               onClick={() => toggle(photo.id)}
               aria-pressed={selected.has(photo.id)}
               className={`relative aspect-square overflow-hidden ${
-                selected.has(photo.id) ? 'ring-3 ring-inset ring-blush' : ''
+                selected.has(photo.id) ? 'ring-3 ring-inset ring-cream' : ''
               }`}
             >
               <img
@@ -73,7 +73,7 @@ export function PhotosPanel({ photos }: { photos: Photo[] }) {
                 className="size-full object-cover"
               />
               {selected.has(photo.id) && (
-                <span className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-blush text-wine">
+                <span className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-cream text-burgundy">
                   <IconCheck className="size-4" />
                 </span>
               )}
@@ -84,10 +84,10 @@ export function PhotosPanel({ photos }: { photos: Photo[] }) {
 
       {ids.length > 0 && (
         <div
-          className="fixed inset-x-0 z-20 border-t border-toile/15 bg-cellar px-4 py-3"
+          className="fixed inset-x-0 z-20 border-t border-airmail/15 bg-burgundy-soft px-4 py-3"
           style={{ bottom: 'calc(var(--tabbar-height) + env(safe-area-inset-bottom))' }}
         >
-          <p className="pb-2 text-sm text-toile">{copy.admin.selected(ids.length)}</p>
+          <p className="pb-2 text-sm text-airmail">{copy.admin.selected(ids.length)}</p>
 
           <div className="flex gap-2 overflow-x-auto">
             {filter === 'pending' && (
@@ -133,20 +133,20 @@ export function PhotosPanel({ photos }: { photos: Photo[] }) {
       {filter === 'deleted' && shown.length > 0 && ids.length === 0 && (
         <div className="px-4 py-6">
           {confirmingPurge ? (
-            <div className="rounded-2xl border border-blush/40 p-4">
-              <p className="text-sm text-paper/80">{copy.admin.emptyTrashWarning}</p>
+            <div className="rounded-2xl border border-kraft/40 p-4">
+              <p className="text-sm text-cream/80">{copy.admin.emptyTrashWarning}</p>
               <div className="mt-4 flex gap-2">
                 <button
                   onClick={() => {
                     void purgeDeleted(shown).then(() => setConfirmingPurge(false))
                   }}
-                  className="rounded-full bg-blush px-5 py-3 text-wine"
+                  className="rounded-full bg-cream px-5 py-3 text-burgundy"
                 >
                   {copy.admin.emptyTrashConfirm}
                 </button>
                 <button
                   onClick={() => setConfirmingPurge(false)}
-                  className="rounded-full border border-toile/40 px-5 py-3"
+                  className="rounded-full border border-airmail/40 px-5 py-3"
                 >
                   Cancelar
                 </button>
@@ -155,7 +155,7 @@ export function PhotosPanel({ photos }: { photos: Photo[] }) {
           ) : (
             <button
               onClick={() => setConfirmingPurge(true)}
-              className="flex items-center gap-2 rounded-full border border-blush/60 px-5 py-3 text-blush"
+              className="flex items-center gap-2 rounded-full border border-kraft/60 px-5 py-3 text-kraft"
             >
               <IconTrash className="size-5" />
               {copy.admin.emptyTrash}

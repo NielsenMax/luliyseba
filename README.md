@@ -37,7 +37,8 @@ Las fotos nunca pasan por Supabase, así que el plan gratuito alcanza de sobra.
 | Secrets `GUEST_CODE`, `HOST_CODE` | cargados (provisorios, cambiar) |
 | Repo | github.com/NielsenMax/luliyseba (privado) |
 | Clave de firma importada en Supabase | **falta — bloquea todo el auth** |
-| Dominios `luliyseba.fernet.cc` y `luliyseba-media.fernet.cc` | **faltan** |
+| Dominio `luliyseba-media.fernet.cc` → R2 | conectado y sirviendo |
+| Dominio `luliyseba.fernet.cc` → Pages | **falta (solo por dashboard)** |
 
 ## Puesta en marcha
 
@@ -114,6 +115,10 @@ el script te dice cómo configurarlo.
 
 ## Decisiones que conviene conocer
 
+- **El media se cachea 5 minutos, no un año.** Con `immutable` y un año de
+  `max-age`, el edge de Cloudflare seguía sirviendo fotos ya borradas de R2, lo
+  que hacía falsa la promesa de "vaciar la papelera". El egress de R2 es
+  gratis, así que volver a pedirlas no cuesta nada.
 - **La base vive en `sa-east-1` (São Paulo), no en Estados Unidos ni Canadá.**
   Medido desde Buenos Aires: ~125 ms contra ~250 ms desde `ca-central-1`. Se
   nota en cuánto tarda una foto en aparecer en la pantalla del salón.

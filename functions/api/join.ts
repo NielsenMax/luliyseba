@@ -6,6 +6,12 @@ interface JoinRequest {
 }
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+  // Without these the comparison would run against the string "undefined",
+  // which anyone could type. Refuse to hand out tokens instead.
+  if (!env.GUEST_CODE || !env.HOST_CODE) {
+    return json({ error: 'codes_not_configured' }, 500)
+  }
+
   const body = (await request.json().catch(() => ({}))) as JoinRequest
 
   const name = typeof body.name === 'string' ? body.name.trim() : ''

@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { copy } from '../../copy'
 import { mediaUrl } from '../../lib/media'
+import { useMessages } from '../../lib/messages'
 import { purgeDeletedMessages, setMessageStatus } from '../../lib/admin'
 import { IconButton } from './IconButton'
 import { IconCheck, IconHide, IconMic, IconRestore, IconShow, IconTrash, IconVideo } from '../icons'
-import type { ContentStatus, Message } from '../../lib/database.types'
+import type { AlbumStats, ContentStatus } from '../../lib/database.types'
 
 const FILTERS: { status: ContentStatus; label: string }[] = [
   { status: 'visible', label: 'Firmadas' },
@@ -14,16 +15,16 @@ const FILTERS: { status: ContentStatus; label: string }[] = [
 ]
 
 interface Props {
-  messages: Message[]
   names: Map<string, string>
+  stats: AlbumStats | null
 }
 
-export function BookPanel({ messages, names }: Props) {
+export function BookPanel({ names, stats }: Props) {
   const [filter, setFilter] = useState<ContentStatus>('visible')
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [confirmingPurge, setConfirmingPurge] = useState(false)
 
-  const shown = messages.filter((message) => message.status === filter)
+  const { messages: shown } = useMessages({ status: filter })
   const ids = [...selected]
 
   function act(action: () => Promise<void>) {
@@ -44,7 +45,7 @@ export function BookPanel({ messages, names }: Props) {
               filter === status ? 'bg-cream text-burgundy' : 'bg-burgundy-soft text-cream/70'
             }`}
           >
-            {label} {messages.filter((message) => message.status === status).length}
+            {label} {stats?.messages_by_status[status] ?? 0}
           </button>
         ))}
       </div>

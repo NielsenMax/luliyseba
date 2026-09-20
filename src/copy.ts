@@ -102,6 +102,9 @@ export const copy = {
     title: 'Vos',
     took: 'Saqué',
     appear: 'Salgo',
+    rename: 'Cambiar tu nombre',
+    renameHint: 'Cambia el nombre en todas tus fotos y en el libro.',
+    olderPhotos: 'Ver más atrás',
     emptyAppear: 'Todavía no te encontramos en ninguna. Marcá tu cara acá abajo.',
     leave: 'Salir de este celular',
     leaveWarning: 'Vas a tener que escanear el QR de nuevo para volver a entrar.',
@@ -129,6 +132,8 @@ export const copy = {
     challengeEyebrow: 'Consigna',
     podiumEyebrow: 'Los más fotógrafos',
     bookEyebrow: 'Del libro de firmas',
+    lovedEyebrow: 'La más querida',
+    lovedCount: (n: number) => (n === 1 ? '1 corazón' : `${n} corazones`),
   },
 
   admin: {
@@ -192,6 +197,12 @@ export const copy = {
     },
     regenerateCode: 'Cambiar el código de invitados',
     download: 'Descargar todo',
+    invite: 'Para las mesas',
+    inviteHelp: 'Bajá el QR y el link para imprimir los carteles de las mesas.',
+    downloadQr: 'Bajar el QR',
+    copyLink: 'Copiar el link',
+    copied: 'Copiado.',
+    noCode: 'Abrí el admin con el link del QR para poder bajarlo.',
   },
 
   errors: {

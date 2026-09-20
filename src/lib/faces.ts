@@ -67,13 +67,20 @@ async function facesIn(image: HTMLImageElement): Promise<DetectedFace[]> {
   }))
 }
 
-function loadImage(url: string): Promise<HTMLImageElement> {
+/**
+ * The query string is what makes this work. The projector has already shown
+ * most of these photos through a plain <img>, and a browser will hand that
+ * cached copy back to a crossOrigin request and then refuse it for having no
+ * CORS approval — so the sweeper asks for a cache entry of its own. R2 egress
+ * is free and only this one machine pays the second request.
+ */
+function loadForReading(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image()
     image.crossOrigin = 'anonymous'
     image.onload = () => resolve(image)
     image.onerror = () => reject(new Error(`no_image:${url}`))
-    image.src = url
+    image.src = `${url}?faces=1`
   })
 }
 
@@ -125,7 +132,7 @@ export function useFaceSweeper(enabled: boolean): SweepState {
         if (!active) return
         let found: DetectedFace[] = []
         try {
-          found = await facesIn(await loadImage(mediaUrl(photo.web_key)))
+          found = await facesIn(await loadForReading(mediaUrl(photo.web_key)))
         } catch (failure) {
           console.error('[luliyseba] no pudimos leer esta foto', photo.id, failure)
         }
@@ -209,7 +216,9 @@ interface CoverRow {
   photos: Pick<Photo, 'web_key' | 'width' | 'height'> | null
 }
 
-/** The photos a guest appears in, as opposed to the ones they took. */
+/** The photos a guest appears in, as opposed to the ones they took. Resolved
+ *  in one query on the server: somebody who danced all night appears in more
+ *  photos than fit in a URL. */
 export function usePhotosOfMe(guestId: string | null, epoch: number): Photo[] {
   const [photos, setPhotos] = useState<Photo[]>([])
 
@@ -217,34 +226,11 @@ export function usePhotosOfMe(guestId: string | null, epoch: number): Photo[] {
     if (!guestId) return
     let active = true
 
-    void (async () => {
-      const { data: mine } = await supabase
-        .from('face_clusters')
-        .select('id')
-        .eq('guest_id', guestId)
-
-      const clusterIds = (mine ?? []).map((cluster) => cluster.id)
-      if (!active) return
-      if (clusterIds.length === 0) return void setPhotos([])
-
-      const { data: faces } = await supabase
-        .from('faces')
-        .select('photo_id')
-        .in('cluster_id', clusterIds)
-
-      const photoIds = [...new Set((faces ?? []).map((face) => face.photo_id))]
-      if (!active) return
-      if (photoIds.length === 0) return void setPhotos([])
-
-      const { data } = await supabase
-        .from('photos')
-        .select('*')
-        .in('id', photoIds)
-        .eq('status', 'visible')
-        .order('created_at', { ascending: false })
-
-      if (active && data) setPhotos(data)
-    })()
+    void supabase
+      .rpc('photos_with_guest', { p_guest_id: guestId })
+      .then(({ data }) => {
+        if (active && data) setPhotos(data)
+      })
 
     return () => {
       active = false

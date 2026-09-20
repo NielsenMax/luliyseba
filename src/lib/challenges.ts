@@ -1,12 +1,12 @@
 import { supabase } from './supabase'
-import { oldestFirst, useLiveTable } from './live'
+import { useLiveTable } from './live'
 import type { Challenge, ChallengeStatus } from './database.types'
 
 export function useChallenges(): Challenge[] {
   const { rows } = useLiveTable<Challenge>({
     table: 'challenges',
     key: (challenge) => challenge.id,
-    order: oldestFirst,
+    order: { column: 'created_at', ascending: true },
   })
   return rows
 }

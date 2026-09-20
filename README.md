@@ -34,7 +34,7 @@ La pantalla del salón acepta el código de invitado, pero si entra con el de
 | Recurso | Estado |
 |---|---|
 | Proyecto Supabase `boda-luliyseba` (`hdqxikptsiezbuvzogte`) | listo, region `sa-east-1` |
-| Migraciones `0001` a `0006` | aplicadas |
+| Migraciones `0001` a `0009` | aplicadas |
 | CORS del bucket R2 (`r2-cors.json`) | aplicado: hace falta para leer los píxeles al detectar caras |
 | RLS verificado contra `anon` | sin token no se lee ni se escribe nada |
 | Bucket R2 `luliyseba-media` | creado |
@@ -76,7 +76,13 @@ wrangler pages secret put HOST_CODE  --project-name luliyseba   # abre /admin
 
 Que sean distintos y que el de anfitrión no se pueda adivinar desde el de invitado.
 
-### 3. Dominios
+### 3. Los carteles de las mesas
+
+En `/admin` → `Evento` está el QR para bajar y el link para copiar. El QR sale
+bordó sobre crema, del tamaño de una estampilla impresa. Probalo desde la
+distancia de la mesa antes de mandarlo a imprimir.
+
+### 4. Dominios
 
 En R2 → `luliyseba-media` → Settings, conectá **luliyseba-media.fernet.cc** y
 habilitá acceso público. No es opcional: el endpoint `r2.dev` está rate-limited
@@ -89,7 +95,7 @@ gratuito cubre `*.fernet.cc` pero **un solo nivel**: `media.luliyseba.fernet.cc`
 quedaría sin certificado y necesitaría el Advanced Certificate Manager, que es
 pago.
 
-### 4. Desarrollo
+### 5. Desarrollo
 
 ```bash
 npm install
@@ -99,7 +105,7 @@ npm run pages:dev     # frontend + functions, contra el Supabase real
 Para probar los endpoints en local, poné los mismos valores en `.dev.vars`
 (está en `.gitignore`).
 
-### 5. Deploy
+### 6. Deploy
 
 ```bash
 npm run build
@@ -136,14 +142,24 @@ Corrido contra `luliyseba.fernet.cc` y el proyecto real, no contra local.
 | `record_faces` con las caras apagadas | guarda 0 |
 | Invitado lee la columna `embedding` | 403 |
 | Reclamar un grupo y salirse | el grupo se borra y no se reconstruye |
+| `like_count` con el trigger | sube y baja; un invitado no lo puede escribir |
+| `album_stats` con token de invitado | `not_allowed` |
+| Conteos por invitado y por consigna | del álbum entero, no de la página cargada |
+| Cambiarse el nombre / renombrar a otro | lo primero sí, lo segundo sin efecto |
+| Barrido de caras sobre 4 fotos de grupo | 12 caras, 9 grupos, ninguno con dos caras de la misma foto |
+| Miniaturas de cara | recortadas y centradas sobre la foto original |
 
 En la pantalla del salón vi en vivo la tarjeta del libro de firmas y la de
 consignas entrando cada 7 diapositivas; el podio lo verifiqué sólo de diseño.
 
+El reconocimiento de caras corrió de punta a punta contra cuatro fotos de grupo
+reales, sacadas con poca luz. Encontró cinco fallas que no daban error visible;
+están contadas en [docs/01-decisiones-fase-2-y-3.md](docs/01-decisiones-fase-2-y-3.md).
+
 Lo que **no** está probado todavía, y solo se prueba con gente y teléfonos de
 verdad: Realtime llegando a la pantalla del salón, la cola de subida completa,
-HEIC y orientación EXIF desde un iPhone, el test de modo avión, grabar un audio
-manteniendo apretado en un iPhone, y el barrido de caras sobre fotos de fiesta.
+HEIC y orientación EXIF desde un iPhone, el test de modo avión, y grabar un
+audio manteniendo apretado en un iPhone.
 
 ## La noche de la fiesta
 
@@ -155,7 +171,8 @@ manteniendo apretado en un iPhone, y el barrido de caras sobre fotos de fiesta.
 - Las consignas que propongan los invitados te llegan ahí mismo, en gris.
   Activarlas es un toque y salen en la pantalla.
 - Las caras arrancan **apagadas**. Si las querés, prendelas en `Evento` y dejá
-  la pantalla del salón abierta con el código de anfitrión.
+  la pantalla del salón abierta con el código de anfitrión. **Una sola pantalla
+  barriendo**: con dos abiertas la segunda no rompe nada, pero tampoco ayuda.
 - Borrar manda a la papelera y desaparece al instante de todos lados. Los
   archivos recién se van para siempre cuando vaciás la papelera.
 - **Si hay que arreglar algo en caliente, avisá que recarguen.** La app se
@@ -210,6 +227,14 @@ con el porqué de cada una y qué haría distinto si no les cierran.
   carga la pantalla del salón. Un invitado baja 597 KB.
 - **Los vectores de caras no salen de Postgres.** La columna `embedding` está
   revocada para `authenticated`: se lee el recuadro y el grupo, nunca el vector.
+- **Nada lee una tabla entera.** Las fotos se piden de a 60, los corazones
+  viajan como un número en la fila de la foto, y los totales de la consola los
+  cuenta Postgres. La versión anterior sumaba lo que tuviera cargado, que con
+  cinco mil fotos es cualquier cosa.
+- **El barrido de caras pide su propia copia de cada foto** (`?faces=1`). El
+  proyector ya mostró esa misma URL con un `<img>` común, y el navegador le
+  devuelve al pedido con CORS la copia cacheada sin permiso y la rechaza. Sin
+  esto, casi ninguna foto se procesa y no hay ningún error a la vista.
 - **Editar fotos a mano desde psql o el editor SQL de Supabase funciona**, pero
   no era así: los triggers que impiden que un invitado reescriba columnas que no
   son suyas también ataban a `postgres`, donde no hay JWT, y revertían la edición

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { copy } from '../copy'
 import { mediaUrl } from '../lib/media'
 import { editOwnPhoto, takeOwnPhotoDown } from '../lib/photos'
-import { setHeart, type Hearts } from '../lib/likes'
+import type { Hearts } from '../lib/likes'
 import { Sheet } from './Sheet'
 import { IconClose, IconHeart, IconTrash, IconWrite } from './icons'
 import type { Challenge, Photo } from '../lib/database.types'
@@ -73,12 +73,12 @@ export function PhotoViewer({
 
   const current = photos[index]
   const liked = current ? hearts.mine.has(current.id) : false
-  const count = current ? (hearts.counts.get(current.id) ?? 0) : 0
+  const count = current?.like_count ?? 0
   const owned = current?.guest_id === guestId
   const consigna = challenges.find((challenge) => challenge.id === current?.challenge_id)
 
   function love(on: boolean) {
-    if (current) void setHeart(current.id, guestId, on)
+    if (current) void hearts.set(current.id, on)
   }
 
   /** Two taps on the picture love it, the way they do everywhere else. A tap

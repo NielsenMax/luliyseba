@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { copy } from '../../copy'
 import { mediaUrl } from '../../lib/media'
-import { purgeDeleted, setContentStatus, updateSettings } from '../../lib/admin'
+import { useLivePhotos } from '../../lib/photos'
+import { purgeDeleted, setPhotoStatus, updateSettings } from '../../lib/admin'
 import { IconButton } from './IconButton'
 import { IconCheck, IconHide, IconPin, IconRestore, IconShow, IconTrash } from '../icons'
-import type { Photo, ContentStatus } from '../../lib/database.types'
+import type { AlbumStats, ContentStatus } from '../../lib/database.types'
 
 const FILTERS: { status: ContentStatus; label: string }[] = [
   { status: 'visible', label: 'En la pantalla' },
@@ -13,12 +14,12 @@ const FILTERS: { status: ContentStatus; label: string }[] = [
   { status: 'deleted', label: copy.admin.trash },
 ]
 
-export function PhotosPanel({ photos }: { photos: Photo[] }) {
+export function PhotosPanel({ stats }: { stats: AlbumStats | null }) {
   const [filter, setFilter] = useState<ContentStatus>('visible')
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [confirmingPurge, setConfirmingPurge] = useState(false)
 
-  const shown = photos.filter((photo) => photo.status === filter)
+  const { photos, more, exhausted } = useLivePhotos({ status: filter })
   const ids = [...selected]
 
   function toggle(id: string) {
@@ -48,16 +49,16 @@ export function PhotosPanel({ photos }: { photos: Photo[] }) {
               filter === status ? 'bg-cream text-burgundy' : 'bg-burgundy-soft text-cream/70'
             }`}
           >
-            {label} {photos.filter((photo) => photo.status === status).length}
+            {label} {stats?.photos_by_status[status] ?? 0}
           </button>
         ))}
       </div>
 
-      {shown.length === 0 ? (
+      {photos.length === 0 ? (
         <p className="px-6 py-16 text-center text-airmail-dim">No hay fotos acá.</p>
       ) : (
         <div className="grid grid-cols-3 gap-0.5 sm:grid-cols-5">
-          {shown.map((photo) => (
+          {photos.map((photo) => (
             <button
               key={photo.id}
               onClick={() => toggle(photo.id)}
@@ -82,6 +83,15 @@ export function PhotosPanel({ photos }: { photos: Photo[] }) {
         </div>
       )}
 
+      {!exhausted && (
+        <button
+          onClick={more}
+          className="postal-label mx-auto mt-5 block rounded-full border border-airmail/40 px-6 py-3 text-[0.6rem] text-airmail"
+        >
+          {copy.me.olderPhotos}
+        </button>
+      )}
+
       {ids.length > 0 && (
         <div
           className="fixed inset-x-0 z-20 border-t border-airmail/15 bg-burgundy-soft px-4 py-3"
@@ -94,21 +104,21 @@ export function PhotosPanel({ photos }: { photos: Photo[] }) {
               <IconButton
                 icon={<IconCheck />}
                 label={copy.admin.approve}
-                onClick={() => act(() => setContentStatus(ids, 'visible'))}
+                onClick={() => act(() => setPhotoStatus(ids, 'visible'))}
               />
             )}
             {filter === 'visible' && (
               <IconButton
                 icon={<IconHide />}
                 label={copy.admin.hide}
-                onClick={() => act(() => setContentStatus(ids, 'hidden'))}
+                onClick={() => act(() => setPhotoStatus(ids, 'hidden'))}
               />
             )}
             {(filter === 'hidden' || filter === 'deleted') && (
               <IconButton
                 icon={filter === 'deleted' ? <IconRestore /> : <IconShow />}
                 label={filter === 'deleted' ? copy.admin.restore : copy.admin.unhide}
-                onClick={() => act(() => setContentStatus(ids, 'visible'))}
+                onClick={() => act(() => setPhotoStatus(ids, 'visible'))}
               />
             )}
             {filter !== 'deleted' && ids.length === 1 && (
@@ -123,23 +133,21 @@ export function PhotosPanel({ photos }: { photos: Photo[] }) {
                 icon={<IconTrash />}
                 label={copy.admin.delete}
                 tone="danger"
-                onClick={() => act(() => setContentStatus(ids, 'deleted'))}
+                onClick={() => act(() => setPhotoStatus(ids, 'deleted'))}
               />
             )}
           </div>
         </div>
       )}
 
-      {filter === 'deleted' && shown.length > 0 && ids.length === 0 && (
+      {filter === 'deleted' && photos.length > 0 && ids.length === 0 && (
         <div className="px-4 py-6">
           {confirmingPurge ? (
             <div className="rounded-2xl border border-kraft/40 p-4">
               <p className="text-sm text-cream/80">{copy.admin.emptyTrashWarning}</p>
               <div className="mt-4 flex gap-2">
                 <button
-                  onClick={() => {
-                    void purgeDeleted(shown).then(() => setConfirmingPurge(false))
-                  }}
+                  onClick={() => void purgeDeleted(photos).then(() => setConfirmingPurge(false))}
                   className="rounded-full bg-cream px-5 py-3 text-burgundy"
                 >
                   {copy.admin.emptyTrashConfirm}
@@ -148,7 +156,7 @@ export function PhotosPanel({ photos }: { photos: Photo[] }) {
                   onClick={() => setConfirmingPurge(false)}
                   className="rounded-full border border-airmail/40 px-5 py-3"
                 >
-                  Cancelar
+                  {copy.photo.cancel}
                 </button>
               </div>
             </div>

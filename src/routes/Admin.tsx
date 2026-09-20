@@ -1,10 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { copy } from '../copy'
 import { getSession, type Session } from '../lib/session'
-import { useGuestNames, useGuests, useLivePhotos, useSettings } from '../lib/photos'
-import { useMessages } from '../lib/messages'
+import { useGuestNames, useGuests, useSettings } from '../lib/photos'
 import { useChallenges } from '../lib/challenges'
-import { useHearts } from '../lib/likes'
+import { useAlbumStats } from '../lib/stats'
 import { Join } from './Join'
 import { PhotosPanel } from '../components/admin/PhotosPanel'
 import { BookPanel } from '../components/admin/BookPanel'
@@ -43,13 +42,11 @@ export function Admin({ onJoined }: { onJoined: (session: Session) => void }) {
 
 function Console({ session }: { session: Session }) {
   const [tab, setTab] = useState<Tab>('photos')
-  const { photos } = useLivePhotos({ includeModerated: true })
-  const { messages } = useMessages({ includeModerated: true })
   const challenges = useChallenges()
   const guests = useGuests()
   const names = useGuestNames()
-  const hearts = useHearts(null)
   const settings = useSettings()
+  const stats = useAlbumStats()
 
   return (
     <div className="min-h-dvh">
@@ -61,21 +58,13 @@ function Console({ session }: { session: Session }) {
       </header>
 
       <main style={{ paddingBottom: 'calc(var(--tabbar-height) + env(safe-area-inset-bottom))' }}>
-        {tab === 'photos' && <PhotosPanel photos={photos} />}
-        {tab === 'book' && <BookPanel messages={messages} names={names} />}
-        {tab === 'guests' && <GuestsPanel guests={guests} photos={photos} />}
+        {tab === 'photos' && <PhotosPanel stats={stats} />}
+        {tab === 'book' && <BookPanel names={names} stats={stats} />}
+        {tab === 'guests' && <GuestsPanel guests={guests} />}
         {tab === 'screen' && (
           <ScreenPanel settings={settings} challenges={challenges} hostId={session.guestId} />
         )}
-        {tab === 'event' && (
-          <EventPanel
-            guests={guests}
-            photos={photos}
-            messages={messages}
-            hearts={hearts.total}
-            settings={settings}
-          />
-        )}
+        {tab === 'event' && <EventPanel stats={stats} settings={settings} />}
       </main>
 
       <nav
@@ -92,9 +81,7 @@ function Console({ session }: { session: Session }) {
             }`}
           >
             {icon}
-            <span className="tab-label text-[0.6rem] leading-tight">
-              {copy.admin.tabs[name]}
-            </span>
+            <span className="tab-label text-[0.6rem] leading-tight">{copy.admin.tabs[name]}</span>
           </button>
         ))}
       </nav>

@@ -20,10 +20,10 @@ Dos cosas que no son obvias:
   querida que sea, una foto no vuelve hasta que pasaron doce diapositivas. Sin
   esto, tres fotos con muchos corazones se comerían la pantalla entera.
 
-No guardé el contador en la tabla `photos`. Un contador desnormalizado hay que
-mantenerlo con un trigger, y ese trigger tendría que escribir en una tabla que
-los invitados no pueden tocar. Toda la noche de corazones entra en una tabla
-chica; se cuentan al leerlos.
+El contador vive en `photos.like_count`, mantenido por un trigger. Mi primera
+versión los contaba leyendo la tabla `likes` entera en cada celular, lo cual
+anda con dos fotos y es insostenible con cinco mil: ahora el número viaja en la
+misma fila que ya le llega al mosaico y al proyector por Realtime.
 
 ### Búsqueda del tesoro — **hecho, con las dos fuentes**
 
@@ -163,13 +163,70 @@ cualquier álbum. El aviso en la app lo dice así.
 En `Evento` hay además **Borrar todas las caras**, para cuando cierren el álbum.
 Las fotos quedan; los vectores no.
 
+## Segunda vuelta: que aguante una fiesta de verdad
+
+Todo lo de arriba andaba con dos fotos en la base. Con cinco mil, no.
+
+### El mosaico se pagina
+
+Traía las 500 más nuevas y ahí se terminaba. Ahora pide de a 60 y sigue pidiendo
+mientras scrolleás. Además **el filtro por momento pregunta a la base**: las
+fotos de la ceremonia están miles de fotos atrás, fuera de cualquier página que
+el celular tenga cargada.
+
+### Los números del admin se cuentan en Postgres
+
+La consola sumaba las fotos que tenía cargadas, así que habría dicho "500 fotos"
+y un espacio usado congelado toda la noche. Ahora hay funciones que cuentan del
+lado del servidor: totales, desglose por estado, fotos por invitado, progreso de
+cada consigna y el podio. Cada pestaña de la consola además pide sólo su propia
+estantería en vez de filtrar lo que tenga a mano.
+
+### Tres features más
+
+- **Cambiarte el nombre**, desde «Yo». La política de la base ya lo permitía y no
+  había forma de hacerlo; alguien que se escribe mal el nombre lo arrastraba a
+  todas sus fotos y al libro.
+- **Bajar el QR** y copiar el link, desde `Evento`. Tienen que imprimir carteles
+  de mesa antes del casamiento y el QR sólo existía dentro de la pantalla del
+  salón.
+- **«La más querida»**, una cuarta tarjeta en el proyector: la foto con más
+  corazones de la noche, con su número.
+
+## Lo que encontró probar las caras de verdad
+
+Subí cuatro fotos de grupo, en un salón con poca luz, y dejé correr el barrido.
+Cinco cosas estaban rotas y ninguna daba error visible.
+
+1. **El proyector le arruinaba el caché al barrido.** La pantalla muestra las
+   fotos con un `<img>` común; el barrido después pide la misma URL con permiso
+   de CORS, y el navegador le devuelve la copia cacheada sin ese permiso y la
+   rechaza. Tres de cuatro fotos quedaban marcadas como procesadas con cero
+   caras. Habría desactivado el reconocimiento entero sin que nadie se enterara.
+   El barrido ahora pide su propia copia.
+2. **Dos hooks mirando la misma tabla chocaban en el mismo canal de Realtime** y
+   tiraban la app abajo: abrir «Yo» dejaba la pantalla en blanco.
+3. **Un invitado sin fila en `guests`** quedaba con sesión y sin poder hacer
+   nada: ni subir, ni reclamar una cara. Ahora la app la reasegura al arrancar,
+   sin pisar un nombre que hayan cambiado.
+4. **Dos pantallas abiertas barrían las dos** y guardaban cada cara por
+   duplicado. Una foto ya procesada ahora no es trabajo de nadie.
+5. **Dos personas distintas de la misma foto cayeron en el mismo grupo.** A 0,55
+   dos desconocidas en un salón oscuro pueden quedar más cerca que la misma
+   persona en dos fotos. Diga lo que diga la distancia, **dos caras en un mismo
+   cuadro son dos personas**: un grupo que ya tiene una cara de esta foto queda
+   fuera de la búsqueda para el resto.
+
+También subí el `inputSize` del detector de 416 a 608. Con 416, una foto de
+cuatro personas devolvía tres caras; con 608 devuelve las cuatro. El proyector
+está enchufado y no tiene nada mejor que hacer entre diapositiva y diapositiva.
+
+Después de los arreglos: 12 caras en 4 fotos, 9 grupos, y **ningún grupo con dos
+caras de la misma foto**. Los recortes de las miniaturas salen centrados.
+
 ## Cosas que quedaron sin probar con manos de verdad
 
 - El gesto de mantener apretado para grabar un audio, en un iPhone.
 - Un video del libro de firmas grabado con la cámara nativa de iOS.
-- El barrido de caras sobre fotos reales de una fiesta: agrupamiento, calidad
-  de los recortes y cuánto tarda.
+- Cuánto tarda el barrido con miles de fotos en vez de cuatro.
 - El podio en la pantalla (verifiqué el diseño, no el conteo con gente real).
-- Cuántas fotos aguanta el mosaico: hoy la galería trae las **500 más nuevas**.
-  Con 5.000 fotos hay que paginar. No es un problema de la noche, sí del día
-  después.

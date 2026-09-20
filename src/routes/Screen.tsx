@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import QRCode from 'qrcode'
+import { useEffect, useRef, useState } from 'react'
 import { event } from '../../event.config'
 import { copy } from '../copy'
+import { supabase } from '../lib/supabase'
 import { getSession, type Session } from '../lib/session'
 import { useGuestNames, useLivePhotos, useSettings } from '../lib/photos'
-import { useHearts } from '../lib/likes'
 import { useChallenges } from '../lib/challenges'
 import { useMessages } from '../lib/messages'
 import { useFaceSweeper } from '../lib/faces'
+import { useJoinQr } from '../lib/qr'
 import { mediaUrl } from '../lib/media'
 import { Join } from './Join'
 import { Wordmark } from '../components/Wordmark'
@@ -15,13 +15,19 @@ import { Stamp } from '../components/Stamp'
 import { PostmarkBackdrop } from '../components/PostmarkBackdrop'
 import type { Challenge, Message, Photo } from '../lib/database.types'
 
+interface Podium {
+  display_name: string
+  photos: number
+}
+
 type Slide =
   | { kind: 'photo'; photo: Photo }
   | { kind: 'message'; message: Message }
   | { kind: 'challenge'; challenge: Challenge }
-  | { kind: 'podium'; rows: { name: string; count: number }[] }
+  | { kind: 'loved'; photo: Photo }
+  | { kind: 'podium'; rows: Podium[] }
 
-const INTERSTITIALS = ['message', 'challenge', 'podium'] as const
+const INTERSTITIALS = ['message', 'challenge', 'loved', 'podium'] as const
 
 export function Screen({ onJoined }: { onJoined: (session: Session) => void }) {
   const [session, setSession] = useState(getSession)
@@ -41,13 +47,13 @@ export function Screen({ onJoined }: { onJoined: (session: Session) => void }) {
 }
 
 function Slideshow({ session }: { session: Session }) {
-  const { photos } = useLivePhotos({ limit: event.screen.bufferSize })
+  const { photos } = useLivePhotos({ pageSize: event.screen.bufferSize })
   const settings = useSettings()
   const names = useGuestNames()
-  const hearts = useHearts(null)
   const challenges = useChallenges()
   const { messages } = useMessages()
-  const qr = useJoinQr()
+  const { podium, loved } = useNightTotals()
+  const { dataUrl: qr } = useJoinQr()
 
   // The projector is the one machine at the party that is plugged in and idle
   // between slides, so it is where the faces get grouped.
@@ -61,8 +67,8 @@ function Slideshow({ session }: { session: Session }) {
   const tick = useRef(0)
   const rotation = useRef(0)
 
-  const feed = useRef({ photos, hearts, messages, challenges, names })
-  feed.current = { photos, hearts, messages, challenges, names }
+  const feed = useRef({ photos, messages, challenges, podium, loved })
+  feed.current = { photos, messages, challenges, podium, loved }
 
   useEffect(() => {
     // A photo taken thirty seconds ago beats one from the buffer: guests watch
@@ -107,13 +113,13 @@ function Slideshow({ session }: { session: Session }) {
     /** Hearts buy a photo extra tickets in the draw; the guard keeps the same
      *  face off the wall twice in a row however loved it is. */
     function draw(): Photo | undefined {
-      const { photos: pool, hearts: love } = feed.current
+      const pool = feed.current.photos
       const eligible = pool.filter((photo) => !recent.current.includes(photo.id))
       const candidates = eligible.length > 0 ? eligible : pool
       if (candidates.length === 0) return undefined
 
       const tickets = candidates.map(
-        (photo) => 1 + (love.counts.get(photo.id) ?? 0) * event.screen.likeWeight,
+        (photo) => 1 + photo.like_count * event.screen.likeWeight,
       )
       let cut = Math.random() * tickets.reduce((total, one) => total + one, 0)
       for (let at = 0; at < candidates.length; at += 1) {
@@ -134,7 +140,7 @@ function Slideshow({ session }: { session: Session }) {
     }
 
     function build(kind: (typeof INTERSTITIALS)[number]): Slide | null {
-      const { messages: book, challenges: list, photos: pool, names: who } = feed.current
+      const { messages: book, challenges: list, podium: ranking, loved: mostLoved } = feed.current
 
       if (kind === 'message') {
         // Audio and video signatures stay in the app: the projector has no
@@ -150,15 +156,11 @@ function Slideshow({ session }: { session: Session }) {
         return challenge ? { kind: 'challenge', challenge } : null
       }
 
-      const counts = new Map<string, number>()
-      for (const photo of pool) counts.set(photo.guest_id, (counts.get(photo.guest_id) ?? 0) + 1)
-      const rows = [...counts.entries()]
-        .map(([id, count]) => ({ name: who.get(id) ?? '', count }))
-        .filter((row) => row.name)
-        .sort((a, b) => b.count - a.count)
-        .slice(0, 3)
+      if (kind === 'loved') {
+        return mostLoved && mostLoved.like_count > 0 ? { kind: 'loved', photo: mostLoved } : null
+      }
 
-      return rows.length >= 2 ? { kind: 'podium', rows } : null
+      return ranking.length >= 2 ? { kind: 'podium', rows: ranking.slice(0, 3) } : null
     }
 
     advance()
@@ -187,7 +189,7 @@ function Slideshow({ session }: { session: Session }) {
 
   return (
     <main className="relative h-dvh w-dvw overflow-hidden bg-burgundy-deep">
-      {current.kind === 'photo' ? (
+      {current.kind === 'photo' || current.kind === 'loved' ? (
         <>
           <img
             src={mediaUrl(current.photo.web_key)}
@@ -217,10 +219,19 @@ function Slideshow({ session }: { session: Session }) {
         <Interstitial slide={current} names={names} />
       )}
 
+      {current.kind === 'loved' && (
+        <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-burgundy-deep to-transparent p-10 text-center">
+          <p className="postal-label text-2xl text-airmail">{copy.screen.lovedEyebrow}</p>
+          <p className="stamped mt-2 text-xl text-cream/80">
+            {copy.screen.lovedCount(current.photo.like_count)}
+          </p>
+        </div>
+      )}
+
       <div className="absolute inset-x-0 bottom-0 flex items-end justify-between bg-gradient-to-t from-burgundy-deep to-transparent p-10">
         <div>
           <Wordmark className="text-3xl text-cream/80" />
-          {current.kind === 'photo' ? (
+          {current.kind === 'photo' || current.kind === 'loved' ? (
             <>
               <p className="mt-1 text-2xl text-cream/90">
                 {copy.gallery.by(names.get(current.photo.guest_id) ?? '')}
@@ -293,11 +304,11 @@ function Interstitial({ slide, names }: { slide: Slide; names: Map<string, strin
           <ol className="mx-auto mt-12 flex max-w-xl flex-col gap-8">
             {slide.rows.map((row) => (
               <li
-                key={row.name}
+                key={row.display_name}
                 className="flex items-baseline justify-between gap-8 border-b border-airmail/20 pb-3"
               >
-                <span className="wordmark text-6xl text-cream">{row.name}</span>
-                <span className="stamped text-4xl text-airmail">{row.count}</span>
+                <span className="wordmark text-6xl text-cream">{row.display_name}</span>
+                <span className="stamped text-4xl text-airmail">{row.photos}</span>
               </li>
             ))}
           </ol>
@@ -311,22 +322,41 @@ function pick<Item>(from: Item[]): Item | undefined {
   return from.length ? from[Math.floor(Math.random() * from.length)] : undefined
 }
 
-/** The projector is opened with the same link guests scan, so no code is stored. */
-function useJoinQr(): string | null {
-  const [dataUrl, setDataUrl] = useState<string | null>(null)
-  const joinUrl = useMemo(() => {
-    const code = new URLSearchParams(location.hash.replace(/^#/, '')).get('c')
-    return code ? `${location.origin}/#c=${encodeURIComponent(code)}` : null
-  }, [])
+const TOTALS_INTERVAL_MS = 60_000
+
+/** Both of these are questions about the whole night, and the projector only
+ *  holds the last sixty photos: they have to be counted in the database. */
+function useNightTotals() {
+  const [podium, setPodium] = useState<Podium[]>([])
+  const [loved, setLoved] = useState<Photo | null>(null)
 
   useEffect(() => {
-    if (!joinUrl) return
-    void QRCode.toDataURL(joinUrl, {
-      margin: 1,
-      color: { dark: '#64252E', light: '#F4EFE6' },
-      width: 512,
-    }).then(setDataUrl)
-  }, [joinUrl])
+    let active = true
 
-  return dataUrl
+    async function load() {
+      const [ranking, best] = await Promise.all([
+        supabase.rpc('top_uploaders', { p_limit: 3 }),
+        supabase
+          .from('photos')
+          .select('*')
+          .eq('status', 'visible')
+          .order('like_count', { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      ])
+
+      if (!active) return
+      if (ranking.data) setPodium(ranking.data)
+      if (best.data) setLoved(best.data)
+    }
+
+    void load()
+    const poll = window.setInterval(() => void load(), TOTALS_INTERVAL_MS)
+    return () => {
+      active = false
+      window.clearInterval(poll)
+    }
+  }, [])
+
+  return { podium, loved }
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Session } from '../lib/session'
 import { useGuests, useLivePhotos, useSettings } from '../lib/photos'
-import { useHearts } from '../lib/likes'
+import { useMyHearts } from '../lib/likes'
 import { useChallenges } from '../lib/challenges'
 import { useMessages } from '../lib/messages'
 import { enqueuePhotos, subscribeToQueue, type QueueState } from '../lib/upload-queue'
@@ -20,17 +20,18 @@ interface Props {
 }
 
 export function Guest({ session, onLeave }: Props) {
-  const { photos, loading } = useLivePhotos()
+  const [tab, setTab] = useState<Tab>('feed')
+  const [moment, setMoment] = useState<string | null>(null)
+  const [viewing, setViewing] = useState<{ list: Photo[]; index: number } | null>(null)
+  const [queue, setQueue] = useState<QueueState>({ pending: 0, stalled: false })
+  const [flashing, fireFlash] = useFlash()
+
+  const { photos, loading, more, exhausted } = useLivePhotos({ moment })
   const guests = useGuests()
   const settings = useSettings()
   const challenges = useChallenges()
   const { messages } = useMessages()
-  const hearts = useHearts(session.guestId)
-
-  const [tab, setTab] = useState<Tab>('feed')
-  const [viewing, setViewing] = useState<{ list: Photo[]; index: number } | null>(null)
-  const [queue, setQueue] = useState<QueueState>({ pending: 0, stalled: false })
-  const [flashing, fireFlash] = useFlash()
+  const hearts = useMyHearts(session.guestId)
 
   const cameraInput = useRef<HTMLInputElement>(null)
   const rollInput = useRef<HTMLInputElement>(null)
@@ -65,37 +66,37 @@ export function Guest({ session, onLeave }: Props) {
     <div className="min-h-dvh">
       <Flash firing={flashing} />
 
-      <main style={{ paddingBottom: 'calc(var(--guest-bar-height) + 3rem + env(safe-area-inset-bottom))' }}>
+      <main
+        style={{
+          paddingBottom: 'calc(var(--guest-bar-height) + 3rem + env(safe-area-inset-bottom))',
+        }}
+      >
         {tab === 'feed' && (
           <Feed
             photos={photos}
             names={names}
-            hearts={hearts}
+            settings={settings}
             loading={loading}
+            moment={moment}
+            onMoment={setMoment}
             onOpen={(list, index) => setViewing({ list, index })}
             onPick={() => rollInput.current?.click()}
+            onMore={more}
+            exhausted={exhausted}
           />
         )}
 
         {tab === 'hunt' && (
-          <Hunt
-            challenges={challenges}
-            photos={photos}
-            guestId={session.guestId}
-            onShoot={shoot}
-          />
+          <Hunt challenges={challenges} guestId={session.guestId} onShoot={shoot} />
         )}
 
-        {tab === 'book' && (
-          <Book messages={messages} names={names} guestId={session.guestId} />
-        )}
+        {tab === 'book' && <Book messages={messages} names={names} guestId={session.guestId} />}
 
         {tab === 'me' && (
           <Me
-            photos={photos}
             me={guests.find((guest) => guest.id === session.guestId)}
             guestId={session.guestId}
-            name={session.name}
+            name={names.get(session.guestId) ?? session.name}
             settings={settings}
             onOpen={(list, index) => setViewing({ list, index })}
             onLeave={onLeave}

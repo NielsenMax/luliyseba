@@ -1,23 +1,12 @@
 import { copy } from '../../copy'
 import { setGuestBlocked, trashGuestPhotos } from '../../lib/admin'
+import { useGuestPhotoCounts } from '../../lib/stats'
 import { IconBlock, IconRestore, IconTrash } from '../icons'
-import type { Guest, Photo } from '../../lib/database.types'
+import type { Guest } from '../../lib/database.types'
 
-interface Props {
-  guests: Guest[]
-  photos: Photo[]
-}
-
-export function GuestsPanel({ guests, photos }: Props) {
-  const counts = new Map<string, number>()
-  for (const photo of photos) {
-    if (photo.status === 'deleted') continue
-    counts.set(photo.guest_id, (counts.get(photo.guest_id) ?? 0) + 1)
-  }
-
-  const ranked = [...guests].sort(
-    (a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0),
-  )
+export function GuestsPanel({ guests }: { guests: Guest[] }) {
+  const counts = useGuestPhotoCounts()
+  const ranked = [...guests].sort((a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0))
 
   return (
     <ul className="divide-y divide-airmail/15 px-4">

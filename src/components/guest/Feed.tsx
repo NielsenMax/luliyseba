@@ -1,28 +1,42 @@
-import { useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { event } from '../../../event.config'
 import { copy } from '../../copy'
 import { mediaUrl } from '../../lib/media'
-import type { Hearts } from '../../lib/likes'
-import type { Photo } from '../../lib/database.types'
+import type { Photo, Settings } from '../../lib/database.types'
 import { Wordmark } from '../Wordmark'
 import { IconHeart, IconLibrary } from '../icons'
 
 interface Props {
   photos: Photo[]
   names: Map<string, string>
-  hearts: Hearts
+  settings: Settings | null
   loading: boolean
+  moment: string | null
+  onMoment: (moment: string | null) => void
   onOpen: (list: Photo[], index: number) => void
   onPick: () => void
+  onMore: () => void
+  exhausted: boolean
 }
 
-export function Feed({ photos, names, hearts, loading, onOpen, onPick }: Props) {
-  const [moment, setMoment] = useState<string | null>(null)
+export function Feed({
+  photos,
+  names,
+  settings,
+  loading,
+  moment,
+  onMoment,
+  onOpen,
+  onPick,
+  onMore,
+  exhausted,
+}: Props) {
+  const sentinel = useSentinel(onMore, exhausted || loading, photos.length)
 
   // The host may never get around to naming a moment. The row of chips has to
   // disappear in that case, not sit there empty.
-  const used = event.moments.filter((name) => photos.some((photo) => photo.moment === name))
-  const shown = moment ? photos.filter((photo) => photo.moment === moment) : photos
+  const usingMoments =
+    Boolean(settings?.current_moment) || photos.some((photo) => photo.moment)
 
   return (
     <>
@@ -34,46 +48,45 @@ export function Feed({ photos, names, hearts, loading, onOpen, onPick }: Props) 
           <Wordmark className="text-xl text-cream" />
 
           <div className="flex items-center gap-3">
-            <p className="stamped text-xs text-airmail">{copy.gallery.count(shown.length)}</p>
-            <button
-              onClick={onPick}
-              aria-label={copy.upload.pickHint}
-              className="p-1 text-airmail"
-            >
+            <p className="stamped text-xs text-airmail">
+              {copy.gallery.count(photos.length)}
+              {!exhausted && '+'}
+            </p>
+            <button onClick={onPick} aria-label={copy.upload.pickHint} className="p-1 text-airmail">
               <IconLibrary className="size-6" />
             </button>
           </div>
         </div>
 
-        {used.length > 0 && (
+        {usingMoments && (
           <div
             role="group"
             aria-label={copy.gallery.momentsHint}
             className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4"
           >
-            <Chip label={copy.gallery.all} on={moment === null} onClick={() => setMoment(null)} />
-            {used.map((name) => (
+            <Chip label={copy.gallery.all} on={moment === null} onClick={() => onMoment(null)} />
+            {event.moments.map((name) => (
               <Chip
                 key={name}
                 label={name}
                 on={moment === name}
-                onClick={() => setMoment(name)}
+                onClick={() => onMoment(name)}
               />
             ))}
           </div>
         )}
       </header>
 
-      {loading ? (
+      {loading && photos.length === 0 ? (
         <Empty>{copy.gallery.loading}</Empty>
-      ) : shown.length === 0 ? (
+      ) : photos.length === 0 ? (
         <Empty>{moment ? copy.gallery.emptyMoment : copy.gallery.empty}</Empty>
       ) : (
         <div className="grid grid-cols-2 gap-0.5 sm:grid-cols-3 lg:grid-cols-4">
-          {shown.map((photo, position) => (
+          {photos.map((photo, position) => (
             <button
               key={photo.id}
-              onClick={() => onOpen(shown, position)}
+              onClick={() => onOpen(photos, position)}
               className="tile relative overflow-hidden bg-burgundy-soft"
             >
               <img
@@ -82,18 +95,42 @@ export function Feed({ photos, names, hearts, loading, onOpen, onPick }: Props) 
                 alt={copy.gallery.by(names.get(photo.guest_id) ?? '')}
                 className="size-full object-cover"
               />
-              {(hearts.counts.get(photo.id) ?? 0) > 0 && (
+              {photo.like_count > 0 && (
                 <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 text-cream drop-shadow">
                   <IconHeart className="size-4" filled />
-                  <span className="stamped text-[0.65rem]">{hearts.counts.get(photo.id)}</span>
+                  <span className="stamped text-[0.65rem]">{photo.like_count}</span>
                 </span>
               )}
             </button>
           ))}
         </div>
       )}
+
+      <div ref={sentinel} className="h-px" />
     </>
   )
+}
+
+/** Fetches the next page while the guest is still a screen away from the end,
+ *  so the grid never stops under their thumb. */
+function useSentinel(onMore: () => void, done: boolean, count: number) {
+  const mark = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const target = mark.current
+    if (!target || done) return
+
+    const watcher = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) onMore()
+      },
+      { rootMargin: '600px' },
+    )
+    watcher.observe(target)
+    return () => watcher.disconnect()
+  }, [onMore, done, count])
+
+  return mark
 }
 
 function Chip({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {

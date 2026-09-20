@@ -4,7 +4,7 @@ import type { ContentStatus, Message, Photo, Settings } from './database.types'
 
 const PURGE_BATCH = 200
 
-export async function setContentStatus(ids: string[], status: ContentStatus): Promise<void> {
+export async function setPhotoStatus(ids: string[], status: ContentStatus): Promise<void> {
   const { error } = await supabase.from('photos').update({ status }).in('id', ids)
   if (error) throw new Error(error.message)
 }

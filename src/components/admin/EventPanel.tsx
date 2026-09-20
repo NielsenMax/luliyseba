@@ -1,57 +1,81 @@
 import { useState } from 'react'
+import { event } from '../../../event.config'
 import { copy } from '../../copy'
 import { updateSettings } from '../../lib/admin'
 import { forgetAllFaces } from '../../lib/faces'
+import { useJoinQr } from '../../lib/qr'
 import { IconButton } from './IconButton'
-import { IconFaces, IconTrash } from '../icons'
-import type { Guest, Message, Photo, Settings } from '../../lib/database.types'
-
-const RECENT_WINDOW_MS = 10 * 60 * 1000
+import { IconFaces, IconQr, IconTrash, IconWrite } from '../icons'
+import type { AlbumStats, Settings } from '../../lib/database.types'
 
 interface Props {
-  guests: Guest[]
-  photos: Photo[]
-  messages: Message[]
-  hearts: number
+  stats: AlbumStats | null
   settings: Settings | null
 }
 
-export function EventPanel({ guests, photos, messages, hearts, settings }: Props) {
+export function EventPanel({ stats, settings }: Props) {
   const [confirmingForget, setConfirmingForget] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const { dataUrl, joinUrl } = useJoinQr()
 
-  const live = photos.filter((photo) => photo.status !== 'deleted')
-  const since = Date.now() - RECENT_WINDOW_MS
-  const recent = live.filter((photo) => Date.parse(photo.created_at) > since)
-  const bytes = live.reduce((total, photo) => total + photo.bytes, 0)
-  const unprocessed = live.filter(
-    (photo) => photo.kind === 'photo' && photo.status === 'visible' && !photo.faces_processed,
-  ).length
-
-  const stats = [
-    { label: copy.admin.stats.photos, value: String(live.length) },
-    { label: copy.admin.stats.guests, value: String(guests.length) },
-    {
-      label: copy.admin.stats.perMinute,
-      value: (recent.length / (RECENT_WINDOW_MS / 60000)).toFixed(1),
-    },
-    { label: copy.admin.stats.storage, value: formatSize(bytes) },
-    {
-      label: copy.admin.stats.messages,
-      value: String(messages.filter((message) => message.status !== 'deleted').length),
-    },
-    { label: copy.admin.stats.likes, value: String(hearts) },
+  const numbers = [
+    { label: copy.admin.stats.photos, value: String(stats?.photos ?? 0) },
+    { label: copy.admin.stats.guests, value: String(stats?.guests ?? 0) },
+    { label: copy.admin.stats.perMinute, value: ((stats?.recent ?? 0) / 10).toFixed(1) },
+    { label: copy.admin.stats.storage, value: formatSize(stats?.bytes ?? 0) },
+    { label: copy.admin.stats.messages, value: String(stats?.messages ?? 0) },
+    { label: copy.admin.stats.likes, value: String(stats?.hearts ?? 0) },
   ]
 
   return (
     <div className="px-4 pb-10">
       <dl className="grid grid-cols-2 gap-x-6">
-        {stats.map(({ label, value }) => (
+        {numbers.map(({ label, value }) => (
           <div key={label} className="border-b border-airmail/15 py-5">
             <dd className="text-4xl tabular-nums text-cream">{value}</dd>
             <dt className="postal-label mt-2 text-[0.65rem] text-airmail-dim">{label}</dt>
           </div>
         ))}
       </dl>
+
+      <section className="mt-10">
+        <p className="postal-label mb-2 text-[0.6rem] text-airmail">{copy.admin.invite}</p>
+        <p className="mb-3 text-sm text-airmail-dim">{copy.admin.inviteHelp}</p>
+
+        {dataUrl && joinUrl ? (
+          <>
+            <img
+              src={dataUrl}
+              alt=""
+              className="w-40 rounded-sm"
+              style={{ imageRendering: 'pixelated' }}
+            />
+            <div className="mt-4 flex flex-wrap gap-2">
+              <a
+                href={dataUrl}
+                download={`${event.shortTitle.replace(/\s+/g, '-').toLowerCase()}-qr.png`}
+                className="flex min-w-[4.5rem] flex-col items-center gap-1 rounded-2xl border border-airmail/30 px-3 py-3 text-cream"
+              >
+                <IconQr />
+                <span className="postal-label text-[0.65rem] leading-tight">
+                  {copy.admin.downloadQr}
+                </span>
+              </a>
+
+              <IconButton
+                icon={<IconWrite />}
+                label={copied ? copy.admin.copied : copy.admin.copyLink}
+                tone={copied ? 'active' : 'plain'}
+                onClick={() => {
+                  void navigator.clipboard.writeText(joinUrl).then(() => setCopied(true))
+                }}
+              />
+            </div>
+          </>
+        ) : (
+          <p className="text-sm text-kraft">{copy.admin.noCode}</p>
+        )}
+      </section>
 
       <section className="mt-10">
         <div className="flex flex-wrap gap-2">
@@ -74,8 +98,8 @@ export function EventPanel({ guests, photos, messages, hearts, settings }: Props
 
         <p className="mt-3 text-sm text-airmail-dim">
           {settings?.faces_enabled
-            ? unprocessed > 0
-              ? copy.admin.facesPending(unprocessed)
+            ? (stats?.unprocessed ?? 0) > 0
+              ? copy.admin.facesPending(stats?.unprocessed ?? 0)
               : copy.admin.facesDone
             : copy.admin.facesHelp}
         </p>

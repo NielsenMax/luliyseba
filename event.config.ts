@@ -41,9 +41,10 @@ export const event = {
   },
 
   faces: {
-    /** tinyFaceDetector input size. 416 finds the faces at the back of a group
-     *  shot; 320 is faster and misses them. */
-    inputSize: 416,
+    /** tinyFaceDetector input size, a multiple of 32. At 416 a four-person
+     *  group shot came back with three faces; the projector is plugged in and
+     *  has nothing better to do between slides. */
+    inputSize: 608,
     minConfidence: 0.4,
     /** Photos per sweep tick, so the slideshow it runs behind never stutters. */
     batchSize: 2,

@@ -1,13 +1,13 @@
 import { supabase } from './supabase'
-import { newestFirst, useLiveTable } from './live'
-import type { Message } from './database.types'
+import { useLiveTable } from './live'
+import type { ContentStatus, Message } from './database.types'
 
-export function useMessages({ includeModerated = false } = {}) {
+export function useMessages({ status = 'visible' }: { status?: ContentStatus } = {}) {
   const { rows, loading } = useLiveTable<Message>({
     table: 'messages',
     key: (message) => message.id,
-    filter: includeModerated ? undefined : { column: 'status', value: 'visible' },
-    order: newestFirst,
+    match: { status },
+    order: { column: 'created_at', ascending: false },
   })
 
   return { messages: rows, loading }

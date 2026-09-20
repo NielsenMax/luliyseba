@@ -16,6 +16,7 @@ export type Photo = {
   caption: string | null
   taken_at: string | null
   created_at: string
+  like_count: number
   moment: string | null
   challenge_id: string | null
   faces_processed: boolean
@@ -119,6 +120,14 @@ export type Database = {
     Views: Empty
     Functions: {
       record_faces: { Args: { p_photo_id: string; p_faces: unknown }; Returns: number }
+      photos_with_guest: { Args: { p_guest_id: string }; Returns: Photo[] }
+      top_uploaders: { Args: { p_limit: number }; Returns: { display_name: string; photos: number }[] }
+      album_stats: { Args: Record<string, never>; Returns: AlbumStats }
+      guest_photo_counts: { Args: Record<string, never>; Returns: { guest_id: string; photos: number }[] }
+      challenge_progress: {
+        Args: Record<string, never>
+        Returns: { challenge_id: string; photos: number; mine: number }[]
+      }
       claim_cluster: { Args: { p_cluster_id: string; p_claim: boolean }; Returns: void }
       set_faces_opt_out: { Args: { p_on: boolean }; Returns: void }
       forget_all_faces: { Args: Record<string, never>; Returns: void }
@@ -133,9 +142,27 @@ export type Database = {
   }
 }
 
+export type AlbumStats = {
+  photos: number
+  guests: number
+  messages: number
+  hearts: number
+  bytes: number
+  recent: number
+  unprocessed: number
+  photos_by_status: Partial<Record<ContentStatus, number>>
+  messages_by_status: Partial<Record<ContentStatus, number>>
+}
+
 export type PhotoInsert = Omit<
   Photo,
-  'status' | 'created_at' | 'caption' | 'moment' | 'faces_processed' | 'challenge_id'
+  | 'status'
+  | 'created_at'
+  | 'caption'
+  | 'moment'
+  | 'faces_processed'
+  | 'challenge_id'
+  | 'like_count'
 > & {
   caption?: string | null
   challenge_id?: string | null

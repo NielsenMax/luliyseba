@@ -1,37 +1,30 @@
 import { useState } from 'react'
 import { copy } from '../../copy'
 import { suggestChallenge } from '../../lib/challenges'
-import type { Challenge, Photo } from '../../lib/database.types'
+import { useChallengeProgress } from '../../lib/stats'
+import type { Challenge } from '../../lib/database.types'
 import { Sheet } from '../Sheet'
 import { IconCamera, IconPlus } from '../icons'
 import { Empty } from './Feed'
 
 interface Props {
   challenges: Challenge[]
-  photos: Photo[]
   guestId: string
   onShoot: (challengeId: string) => void
 }
 
-export function Hunt({ challenges, photos, guestId, onShoot }: Props) {
+export function Hunt({ challenges, guestId, onShoot }: Props) {
   const [suggesting, setSuggesting] = useState(false)
   const [prompt, setPrompt] = useState('')
   const [sent, setSent] = useState(false)
 
+  // Counted in the database: a consigna somebody photographed at nine o'clock
+  // is far outside the page of the feed this phone is holding at two.
+  const progress = useChallengeProgress()
+
   const active = challenges.filter((challenge) => challenge.status === 'active')
   const suggested = challenges.filter((challenge) => challenge.status === 'suggested')
-
-  const mine = new Set(
-    photos
-      .filter((photo) => photo.guest_id === guestId && photo.challenge_id)
-      .map((photo) => photo.challenge_id as string),
-  )
-
-  const counts = new Map<string, number>()
-  for (const photo of photos) {
-    if (!photo.challenge_id) continue
-    counts.set(photo.challenge_id, (counts.get(photo.challenge_id) ?? 0) + 1)
-  }
+  const done = active.filter((challenge) => (progress.get(challenge.id)?.mine ?? 0) > 0).length
 
   async function send() {
     await suggestChallenge(prompt, guestId)
@@ -49,7 +42,7 @@ export function Hunt({ challenges, photos, guestId, onShoot }: Props) {
         <div className="flex items-baseline justify-between gap-4">
           <h1 className="text-xl">{copy.hunt.title}</h1>
           <p className="stamped shrink-0 text-xs text-airmail">
-            {copy.hunt.progress(mine.size, active.length)}
+            {copy.hunt.progress(done, active.length)}
           </p>
         </div>
       </header>
@@ -61,19 +54,20 @@ export function Hunt({ challenges, photos, guestId, onShoot }: Props) {
       ) : (
         <ul className="flex flex-col gap-2 px-4">
           {active.map((challenge) => {
-            const done = mine.has(challenge.id)
-            const taken = counts.get(challenge.id) ?? 0
+            const counted = progress.get(challenge.id)
+            const cumplida = (counted?.mine ?? 0) > 0
+            const taken = counted?.photos ?? 0
 
             return (
               <li key={challenge.id}>
                 <button
                   onClick={() => onShoot(challenge.id)}
                   className={`flex w-full items-center gap-4 rounded-2xl border px-4 py-4 text-left ${
-                    done ? 'border-airmail/15' : 'border-airmail/30'
+                    cumplida ? 'border-airmail/15' : 'border-airmail/30'
                   }`}
                 >
                   <span className="min-w-0 flex-1">
-                    <span className={`block ${done ? 'text-cream/55' : 'text-cream'}`}>
+                    <span className={`block ${cumplida ? 'text-cream/55' : 'text-cream'}`}>
                       {challenge.prompt}
                     </span>
                     {taken > 0 && (
@@ -83,7 +77,7 @@ export function Hunt({ challenges, photos, guestId, onShoot }: Props) {
                     )}
                   </span>
 
-                  {done ? (
+                  {cumplida ? (
                     <span className="stamp-mark postal-label shrink-0 text-[0.55rem] text-kraft">
                       {copy.hunt.done}
                     </span>

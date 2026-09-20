@@ -17,9 +17,21 @@ interface Props {
   onTab: (tab: Tab) => void
   onShoot: () => void
   queue: QueueState
+  unreadable: number
   cameraInput: RefObject<HTMLInputElement | null>
   rollInput: RefObject<HTMLInputElement | null>
-  onFiles: (files: FileList | null) => void
+  onFiles: (files: File[]) => void
+}
+
+/**
+ * A file input holds on to what it was given, and a phone fires no change
+ * event when the same photo is chosen twice. Handing the files over and
+ * emptying the input leaves it ready for the same choice again.
+ */
+function take(input: HTMLInputElement, onFiles: (files: File[]) => void) {
+  const chosen = [...(input.files ?? [])]
+  input.value = ''
+  onFiles(chosen)
 }
 
 /**
@@ -27,8 +39,25 @@ interface Props {
  * twice the size of anything beside it, because the night is mostly people
  * taking photos and only occasionally people reading.
  */
-export function GuestBar({ tab, onTab, onShoot, queue, cameraInput, rollInput, onFiles }: Props) {
+export function GuestBar({
+  tab,
+  onTab,
+  onShoot,
+  queue,
+  unreadable,
+  cameraInput,
+  rollInput,
+  onFiles,
+}: Props) {
   const [left, right] = [TABS.slice(0, 2), TABS.slice(2)]
+  // Trouble first: a guest who sees nothing assumes the app ate the photo.
+  const note =
+    (queue.broken && copy.upload.noQueue) ||
+    (unreadable > 0 && copy.upload.unreadable(unreadable)) ||
+    (queue.failed > 0 && copy.upload.failed(queue.failed)) ||
+    (queue.stalled && queue.pending > 0 && copy.upload.waitingForSignal) ||
+    (queue.pending > 0 && copy.upload.queued(queue.pending)) ||
+    null
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20">
@@ -38,9 +67,9 @@ export function GuestBar({ tab, onTab, onShoot, queue, cameraInput, rollInput, o
         className="bg-burgundy px-1 pt-1"
         style={{ paddingBottom: 'calc(0.6rem + env(safe-area-inset-bottom))' }}
       >
-        {queue.pending > 0 && (
+        {note && (
           <p aria-live="polite" className="pb-1 text-center text-xs text-airmail-dim">
-            {queue.stalled ? copy.upload.waitingForSignal : copy.upload.queued(queue.pending)}
+            {note}
           </p>
         )}
 
@@ -67,7 +96,7 @@ export function GuestBar({ tab, onTab, onShoot, queue, cameraInput, rollInput, o
         accept="image/*"
         capture="environment"
         hidden
-        onChange={(picked) => onFiles(picked.target.files)}
+        onChange={(picked) => take(picked.target, onFiles)}
       />
       <input
         ref={rollInput}
@@ -75,7 +104,7 @@ export function GuestBar({ tab, onTab, onShoot, queue, cameraInput, rollInput, o
         accept="image/*,video/*"
         multiple
         hidden
-        onChange={(picked) => onFiles(picked.target.files)}
+        onChange={(picked) => take(picked.target, onFiles)}
       />
     </nav>
   )

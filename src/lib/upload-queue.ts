@@ -14,6 +14,7 @@ interface Common {
   attempts: number
   createdAt: number
   rowCreated: boolean
+  failed?: boolean
 }
 
 interface QueuedPhoto extends Common {
@@ -45,18 +46,43 @@ interface QueueDB extends DBSchema {
 export interface QueueState {
   pending: number
   stalled: boolean
+  failed: number
+  broken: boolean
 }
 
 const MAX_BACKOFF_MS = 30_000
+/** Tries before a photo is set aside so the rest of the night can go up. */
+const GIVE_UP_AFTER = 3
+/** A wedged IndexedDB answers neither success nor error, and a photo waiting
+ *  on it forever looks exactly like a photo the app threw away. */
+const DB_OPEN_TIMEOUT_MS = 5_000
 
 let database: Promise<IDBPDatabase<QueueDB>> | null = null
 let pumping = false
 let retryTimer: number | null = null
 const listeners = new Set<(state: QueueState) => void>()
-let state: QueueState = { pending: 0, stalled: false }
+let state: QueueState = { pending: 0, stalled: false, failed: 0, broken: false }
 
 function db() {
-  database ??= openDB<QueueDB>('luliyseba-uploads', 2, {
+  database ??= openOrGiveUp()
+  return database
+}
+
+async function openOrGiveUp(): Promise<IDBPDatabase<QueueDB>> {
+  try {
+    return await Promise.race([openQueueDb(), refuseAfter(DB_OPEN_TIMEOUT_MS)])
+  } catch (failure) {
+    database = null
+    throw failure
+  }
+}
+
+function refuseAfter(ms: number): Promise<never> {
+  return new Promise((_, reject) => setTimeout(() => reject(new Error('cola_sin_respuesta')), ms))
+}
+
+function openQueueDb() {
+  return openDB<QueueDB>('luliyseba-uploads', 2, {
     upgrade(instance, from, _to, tx) {
       if (from < 1) {
         const store = instance.createObjectStore('uploads', { keyPath: 'id' })
@@ -74,7 +100,6 @@ function db() {
       }
     },
   })
-  return database
 }
 
 export function subscribeToQueue(listener: (state: QueueState) => void): () => void {
@@ -83,15 +108,47 @@ export function subscribeToQueue(listener: (state: QueueState) => void): () => v
   return () => listeners.delete(listener)
 }
 
-async function publishState(stalled = state.stalled) {
-  state = { pending: await (await db()).count('uploads'), stalled }
+function announce(next: QueueState) {
+  state = next
   for (const listener of listeners) listener(state)
 }
 
-export async function enqueuePhotos(files: File[], challengeId: string | null = null): Promise<void> {
-  const instance = await db()
+async function publishState(stalled = state.stalled) {
+  try {
+    const waiting = await (await db()).getAll('uploads')
+    const failed = waiting.filter((item) => item.failed).length
+    announce({ pending: waiting.length - failed, stalled, failed, broken: false })
+  } catch {
+    announce({ ...state, stalled: false, broken: true })
+  }
+}
+
+export async function enqueuePhotos(
+  files: File[],
+  challengeId: string | null = null,
+): Promise<number> {
+  let instance
+  try {
+    instance = await db()
+  } catch {
+    announce({ ...state, stalled: false, broken: true })
+    return 0
+  }
+
+  let rejected = 0
+
   for (const file of files) {
-    const media = await processFile(file)
+    let media
+    try {
+      media = await processFile(file)
+    } catch (failure) {
+      // One file the phone cannot decode used to reject the whole call and
+      // take the rest of the selection down with it, without a word.
+      console.error('[luliyseba] no pudimos preparar este archivo', file.name, failure)
+      rejected += 1
+      continue
+    }
+
     await instance.put('uploads', {
       target: 'photo',
       id: crypto.randomUUID(),
@@ -108,8 +165,10 @@ export async function enqueuePhotos(files: File[], challengeId: string | null = 
       createdAt: Date.now(),
     })
   }
+
   await publishState()
   void pump()
+  return rejected
 }
 
 export async function enqueueNote(
@@ -143,9 +202,15 @@ export async function pump(): Promise<void> {
   pumping = true
 
   try {
-    const instance = await db()
+    let instance
+    try {
+      instance = await db()
+    } catch {
+      return announce({ ...state, stalled: false, broken: true })
+    }
+
     for (;;) {
-      const [next] = await instance.getAllFromIndex('uploads', 'by-created', undefined, 1)
+      const next = await oldestWaiting(instance)
       if (!next) break
       if (!navigator.onLine) return void (await publishState(true))
 
@@ -155,8 +220,10 @@ export async function pump(): Promise<void> {
       } catch (failure) {
         console.error('[luliyseba] subida reintentando', next.id, failure)
         next.attempts += 1
+        next.failed = next.attempts >= GIVE_UP_AFTER
         await instance.put('uploads', next)
-        await publishState(true)
+        await publishState(!next.failed)
+        if (next.failed) continue
         scheduleRetry(next.attempts)
         return
       }
@@ -165,6 +232,16 @@ export async function pump(): Promise<void> {
   } finally {
     pumping = false
   }
+}
+
+/** Walks past the ones already given up on, which stay for the next launch. */
+async function oldestWaiting(instance: IDBPDatabase<QueueDB>): Promise<QueuedItem | undefined> {
+  let cursor = await instance.transaction('uploads').store.index('by-created').openCursor()
+  while (cursor) {
+    if (!cursor.value.failed) return cursor.value
+    cursor = await cursor.continue()
+  }
+  return undefined
 }
 
 async function advancePhoto(item: QueuedPhoto): Promise<void> {
@@ -259,7 +336,24 @@ function scheduleRetry(attempts: number): void {
   }, delay)
 }
 
+/**
+ * Opening the app is the guest's own retry: the venue wifi that refused a photo
+ * an hour ago is not the wifi it is on now, so everything set aside goes back
+ * in the queue.
+ */
 export function startQueue(): void {
   window.addEventListener('online', () => void pump())
-  void pump()
+
+  void (async () => {
+    try {
+      const instance = await db()
+      for (const item of await instance.getAll('uploads')) {
+        if (item.failed) await instance.put('uploads', { ...item, failed: false, attempts: 0 })
+      }
+    } catch {
+      return announce({ ...state, stalled: false, broken: true })
+    }
+    await publishState(false)
+    void pump()
+  })()
 }

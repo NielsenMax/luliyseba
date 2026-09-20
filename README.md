@@ -34,7 +34,7 @@ La pantalla del salón acepta el código de invitado, pero si entra con el de
 | Recurso | Estado |
 |---|---|
 | Proyecto Supabase `boda-luliyseba` (`hdqxikptsiezbuvzogte`) | listo, region `sa-east-1` |
-| Migraciones `0001` a `0010` | aplicadas |
+| Migraciones `0001` a `0011` | aplicadas |
 | CORS del bucket R2 (`r2-cors.json`) | aplicado: hace falta para leer los píxeles al detectar caras |
 | RLS verificado contra `anon` | sin token no se lee ni se escribe nada |
 | Bucket R2 `luliyseba-media` | creado |
@@ -152,6 +152,9 @@ Corrido contra `luliyseba.fernet.cc` y el proyecto real, no contra local.
 | Foto de una mesa y captura de pantalla | cero caras, que es lo correcto |
 | Salirse de las caras y volver a entrar | la lista de bloqueo se llena y se vacía; la vista cambia sola |
 | Lectura fallida de una foto | suma un intento y vuelve; a los 3 se da por vencida |
+| Dos barridos sobre la misma foto a la vez | uno guarda, el otro devuelve 0 |
+| Elegir dos veces la misma foto del rollo | el input se vacía y el segundo intento vale |
+| Cola de subida que no responde | avisa en un segundo en vez de quedarse muda |
 
 En la pantalla del salón vi en vivo la tarjeta del libro de firmas y la de
 consignas entrando cada 7 diapositivas; el podio lo verifiqué sólo de diseño.
@@ -180,6 +183,8 @@ audio manteniendo apretado en un iPhone.
   barriendo**: con dos abiertas la segunda no rompe nada, pero tampoco ayuda.
 - **Que la pestaña del proyector quede adelante.** Chrome congela el trabajo de
   las pestañas de fondo y el barrido se detiene hasta que vuelve a verse.
+- Si algo no sube, la barra de abajo lo dice. Cerrar y volver a abrir la app
+  reintenta todo lo que había quedado de lado.
 - «No me agrupen» sólo puede tapar una cara que el sistema sepa que es tuya. Si
   alguien se excluye sin haberse marcado antes, el aviso de la app se lo dice.
 - Borrar manda a la papelera y desaparece al instante de todos lados. Los

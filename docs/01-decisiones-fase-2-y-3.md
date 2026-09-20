@@ -301,6 +301,51 @@ fotos que tienen cara, las dos en un mismo grupo porque son la misma persona, y
 cero en la foto de la mesa y en la captura de pantalla, que es lo correcto.
 Ninguna lectura falló.
 
+## Cuarta vuelta: subir desde el rollo
+
+### El input se quedaba con la foto anterior
+
+Un `<input type=file>` conserva lo que le dieron, y el celular no dispara nada
+si elegís **la misma foto** por segunda vez. Quien probaba con la misma foto veía
+que la app simplemente no reaccionaba. Ahora el input se vacía apenas entrega los
+archivos, así que la misma elección vuelve a valer.
+
+### La cola se trababa de por vida
+
+`pump()` tomaba siempre el item más viejo y, si fallaba, se iba y reprogramaba.
+Una foto que nunca iba a subir —un video de 150 MB, un archivo ilegible— dejaba
+**todo lo de atrás sin subir para siempre**. Ahora, a los tres intentos, esa foto
+queda apartada y la cola sigue con la siguiente. Abrir la app de nuevo les da otra
+oportunidad a todas: el wifi que las rechazó hace una hora no es el de ahora.
+
+### Nada de esto se veía
+
+`copy.upload.failed` existía en los textos y **no se mostraba en ningún lado**. Un
+archivo que el celular no podía decodificar rechazaba la promesa entera, que nadie
+escuchaba, y se llevaba el resto de la selección. La barra de abajo ahora dice qué
+pasó: sin señal, cuántas quedaron sin subir, cuáles no se pudieron leer.
+
+Y si la cola misma no responde —IndexedDB trabada, que es raro pero existe— antes
+la app esperaba para siempre en silencio. Ahora corta a los 5 segundos y lo dice.
+
+### El rollo también en Tesoro
+
+Cada consigna tiene ahora dos botones: cámara y rollo. **No se puede agregar un
+botón dentro de la pantalla de la cámara** — esa pantalla es del sistema
+operativo, no nuestra. La otra opción era sacarle el `capture` al input para que
+el teléfono ofreciera elegir entre cámara y galería, pero eso mete un paso extra
+en la acción más repetida de la noche. Preferí que el obturador siga yendo
+derecho a la cámara y poner el rollo al lado de cada consigna.
+
+### Dos proyectores contaban cada cara dos veces
+
+La foto de grupo volvió con 12 caras y 11 personas, siendo 6. El guard de la
+migración 0008 leía `faces_processed` y lo escribía en pasos separados, así que
+dos barridos simultáneos lo pasaban los dos; la regla de la 0009 después separaba
+cada par en dos grupos, porque dos caras iguales de la misma foto no pueden
+compartir grupo. Ahora la foto se reclama en la misma sentencia que la revisa.
+Probado con dos conexiones en paralelo: una guarda 3 caras, la otra devuelve 0.
+
 ## Cosas que quedaron sin probar con manos de verdad
 
 - El gesto de mantener apretado para grabar un audio, en un iPhone.

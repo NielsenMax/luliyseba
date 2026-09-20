@@ -63,7 +63,13 @@ export const copy = {
     queued: (n: number) => (n === 1 ? 'Subiendo 1' : `Subiendo ${n}`),
     waitingForSignal: 'Sin señal. Las guardamos y suben solas cuando vuelva.',
     done: '¡Listo! Ya está en la pantalla.',
-    failed: 'Esta no pudo subir. Lo seguimos intentando.',
+    failed: (n: number) =>
+      n === 1
+        ? 'Una no pudo subir. Reintentamos cuando vuelvas a abrir.'
+        : `${n} no pudieron subir. Reintentamos cuando vuelvas a abrir.`,
+    unreadable: (n: number) =>
+      n === 1 ? 'No pudimos leer ese archivo.' : `No pudimos leer ${n} archivos.`,
+    noQueue: 'No pudimos preparar la subida. Cerrá y volvé a abrir la app.',
   },
 
   hunt: {
@@ -73,6 +79,7 @@ export const copy = {
     progress: (done: number, total: number) => `${done} de ${total} cumplidas`,
     done: 'Cumplida',
     shoot: 'Sacar esta',
+    fromRoll: 'Elegir del rollo',
     suggest: 'Proponer una consigna',
     suggestPlaceholder: 'Ej: alguien robándose una empanada',
     suggestSent: 'Se la mandamos a los novios. Si les gusta, la suman.',

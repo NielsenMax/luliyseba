@@ -23,7 +23,8 @@ export function Guest({ session, onLeave }: Props) {
   const [tab, setTab] = useState<Tab>('feed')
   const [moment, setMoment] = useState<string | null>(null)
   const [viewing, setViewing] = useState<{ list: Photo[]; index: number } | null>(null)
-  const [queue, setQueue] = useState<QueueState>({ pending: 0, stalled: false })
+  const [queue, setQueue] = useState<QueueState>({ pending: 0, stalled: false, failed: 0, broken: false })
+  const [unreadable, setUnreadable] = useState(0)
   const [flashing, fireFlash] = useFlash()
 
   const { photos, loading, more, exhausted } = useLivePhotos({ moment })
@@ -54,12 +55,19 @@ export function Guest({ session, onLeave }: Props) {
     cameraInput.current?.click()
   }
 
-  async function accept(files: FileList | null) {
-    if (!files?.length) return
-    fireFlash()
+  function pick(challengeId: string | null) {
+    shootingFor.current = challengeId
+    rollInput.current?.click()
+  }
+
+  async function accept(files: File[]) {
+    // Read before the early return: a guest who opens the camera for a consigna
+    // and backs out would otherwise stamp it on whatever they upload next.
     const challengeId = shootingFor.current
     shootingFor.current = null
-    await enqueuePhotos([...files], challengeId)
+    if (!files.length) return
+    fireFlash()
+    setUnreadable(await enqueuePhotos(files, challengeId))
   }
 
   return (
@@ -80,14 +88,19 @@ export function Guest({ session, onLeave }: Props) {
             moment={moment}
             onMoment={setMoment}
             onOpen={(list, index) => setViewing({ list, index })}
-            onPick={() => rollInput.current?.click()}
+            onPick={() => pick(null)}
             onMore={more}
             exhausted={exhausted}
           />
         )}
 
         {tab === 'hunt' && (
-          <Hunt challenges={challenges} guestId={session.guestId} onShoot={shoot} />
+          <Hunt
+            challenges={challenges}
+            guestId={session.guestId}
+            onShoot={shoot}
+            onPick={pick}
+          />
         )}
 
         {tab === 'book' && <Book messages={messages} names={names} guestId={session.guestId} />}
@@ -122,6 +135,7 @@ export function Guest({ session, onLeave }: Props) {
         onTab={setTab}
         onShoot={() => shoot(null)}
         queue={queue}
+        unreadable={unreadable}
         cameraInput={cameraInput}
         rollInput={rollInput}
         onFiles={(files) => void accept(files)}

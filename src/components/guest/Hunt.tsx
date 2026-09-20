@@ -4,16 +4,17 @@ import { suggestChallenge } from '../../lib/challenges'
 import { useChallengeProgress } from '../../lib/stats'
 import type { Challenge } from '../../lib/database.types'
 import { Sheet } from '../Sheet'
-import { IconCamera, IconPlus } from '../icons'
+import { IconCamera, IconLibrary, IconPlus } from '../icons'
 import { Empty } from './Feed'
 
 interface Props {
   challenges: Challenge[]
   guestId: string
   onShoot: (challengeId: string) => void
+  onPick: (challengeId: string) => void
 }
 
-export function Hunt({ challenges, guestId, onShoot }: Props) {
+export function Hunt({ challenges, guestId, onShoot, onPick }: Props) {
   const [suggesting, setSuggesting] = useState(false)
   const [prompt, setPrompt] = useState('')
   const [sent, setSent] = useState(false)
@@ -59,33 +60,41 @@ export function Hunt({ challenges, guestId, onShoot }: Props) {
             const taken = counted?.photos ?? 0
 
             return (
-              <li key={challenge.id}>
-                <button
-                  onClick={() => onShoot(challenge.id)}
-                  className={`flex w-full items-center gap-4 rounded-2xl border px-4 py-4 text-left ${
-                    cumplida ? 'border-airmail/15' : 'border-airmail/30'
-                  }`}
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className={`block ${cumplida ? 'text-cream/55' : 'text-cream'}`}>
-                      {challenge.prompt}
-                    </span>
-                    {taken > 0 && (
-                      <span className="stamped mt-1 block text-[0.65rem] text-airmail-dim">
-                        {copy.hunt.photosFor(taken)}
-                      </span>
-                    )}
-                  </span>
-
-                  {cumplida ? (
-                    <span className="stamp-mark postal-label shrink-0 text-[0.55rem] text-kraft">
+              <li
+                key={challenge.id}
+                className={`flex items-center gap-3 rounded-2xl border px-4 py-3 ${
+                  cumplida ? 'border-airmail/15' : 'border-airmail/30'
+                }`}
+              >
+                <span className="min-w-0 flex-1">
+                  {cumplida && (
+                    <span className="stamp-mark postal-label mb-1 inline-block text-[0.55rem] text-kraft">
                       {copy.hunt.done}
                     </span>
-                  ) : (
-                    <span className="grid size-12 shrink-0 place-items-center rounded-full border border-cream text-cream">
-                      <IconCamera className="size-6" />
+                  )}
+                  <span className={`block ${cumplida ? 'text-cream/55' : 'text-cream'}`}>
+                    {challenge.prompt}
+                  </span>
+                  {taken > 0 && (
+                    <span className="stamped mt-1 block text-[0.65rem] text-airmail-dim">
+                      {copy.hunt.photosFor(taken)}
                     </span>
                   )}
+                </span>
+
+                <button
+                  onClick={() => onPick(challenge.id)}
+                  aria-label={copy.hunt.fromRoll}
+                  className="grid size-11 shrink-0 place-items-center rounded-full border border-airmail/40 text-airmail"
+                >
+                  <IconLibrary className="size-5" />
+                </button>
+                <button
+                  onClick={() => onShoot(challenge.id)}
+                  aria-label={copy.hunt.shoot}
+                  className="grid size-11 shrink-0 place-items-center rounded-full border border-cream text-cream"
+                >
+                  <IconCamera className="size-5" />
                 </button>
               </li>
             )

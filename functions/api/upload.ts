@@ -37,7 +37,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   await env.MEDIA.put(key, body, {
     httpMetadata: {
       contentType,
-      cacheControl: 'public, max-age=31536000, immutable',
+      // Short on purpose: the edge keeps serving a deleted object until its
+      // TTL expires, and the host needs "empty the trash" to actually mean it.
+      // Egress is free on R2, so re-fetching costs nothing but a round trip.
+      cacheControl: 'public, max-age=300',
     },
     customMetadata: { guestId: guest.sub },
   })

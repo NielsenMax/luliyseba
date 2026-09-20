@@ -16,3 +16,6 @@ signing-key*.jwk
 
 # Scratch local de la CLI de Supabase
 supabase/.temp/
+
+# Código de anfitrión
+.host-code

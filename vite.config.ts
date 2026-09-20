@@ -5,6 +5,15 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { event } from './event.config'
 
 export default defineConfig({
+  build: {
+    rollupOptions: {
+      output: {
+        // Named so the service worker below can recognise it and leave it
+        // alone: the face engine is a megabyte that only the projector loads.
+        manualChunks: (id) => (id.includes('@vladmandic/face-api') ? 'faces' : undefined),
+      },
+    },
+  },
   plugins: [
     react(),
     tailwindcss(),
@@ -24,6 +33,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2}'],
+        globIgnores: ['**/faces-*.js', 'models/**'],
         navigateFallbackDenylist: [/^\/api\//],
       },
     }),

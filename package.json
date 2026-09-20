@@ -4,14 +4,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "npm run faces:models && tsc -b && vite build",
     "preview": "vite preview",
     "pages:dev": "wrangler pages dev",
     "typecheck": "tsc -b --noEmit",
+    "faces:models": "node scripts/copy-face-models.mjs",
     "download-all": "bash scripts/download-all.sh"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.116.0",
+    "@vladmandic/face-api": "^1.7.15",
     "idb": "^8.0.3",
     "jose": "^6.2.12",
     "qrcode": "^1.5.4",

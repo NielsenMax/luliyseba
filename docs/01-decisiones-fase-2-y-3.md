@@ -1,0 +1,175 @@
+# Decisiones de las fases 2 y 3
+
+Las tomé sin consultar, como pediste. Cada una dice qué elegí, por qué, y qué
+haría si preferís lo contrario. Nada de esto es difícil de dar vuelta.
+
+## Tus tres sugerencias
+
+### Likes que hacen volver la foto a la pantalla — **hecho**
+
+Cada corazón le compra a la foto `1.5` entradas extra en el sorteo del carrusel
+(`event.config.ts → screen.likeWeight`). Una foto con diez corazones sale
+dieciséis veces más seguido que una sin ninguno.
+
+Dos cosas que no son obvias:
+
+- **Las fotos recién subidas siguen teniendo prioridad absoluta.** Una foto de
+  hace treinta segundos va antes que la más querida de la noche. La gente mira
+  la pantalla esperando la suya; eso gana.
+- **Hay una guardia contra la repetición** (`screen.repeatGuard = 12`): por muy
+  querida que sea, una foto no vuelve hasta que pasaron doce diapositivas. Sin
+  esto, tres fotos con muchos corazones se comerían la pantalla entera.
+
+No guardé el contador en la tabla `photos`. Un contador desnormalizado hay que
+mantenerlo con un trigger, y ese trigger tendría que escribir en una tabla que
+los invitados no pueden tocar. Toda la noche de corazones entra en una tabla
+chica; se cuentan al leerlos.
+
+### Búsqueda del tesoro — **hecho, con las dos fuentes**
+
+Arranca con 14 consignas cargadas. Los invitados pueden **proponer** más, y las
+propuestas le llegan a ustedes como sugerencias: la base de datos no deja que un
+invitado publique una consigna, sólo proponerla. Desde `Pantalla` en el admin
+las activan o las retiran, y las activas rotan solas en la pantalla del salón.
+
+Una consigna queda **cumplida para vos** cuando vos sacaste una foto etiquetada
+con ella, no cuando la cumplió cualquiera. Si no, la primera persona que saca la
+foto apaga el juego para las otras ciento cuarenta y nueve.
+
+### Editor de fotos — **no lo hice**
+
+Es la única de las tres que descarté, así que acá está el razonamiento completo.
+
+Lo que gana un editor es marginal: el celular ya trae uno, y la foto que le
+llega a la pantalla está reducida a 2048 px, así que un filtro aplicado ahí se
+proyecta peor que la original, no mejor. Lo que pierde es lo que más cuidamos:
+hoy entre apretar el obturador y ver la foto en la pantalla no hay ninguna
+pantalla intermedia, y un editor mete una justo en el momento en que estamos
+tratando de sacar fricción.
+
+En su lugar hice **pies de foto**, que era la parte del editor que sí suma algo
+que el celular no puede dar: contexto. El autor puede escribirlo y cambiarlo
+después, desde el visor, y sale en la galería y en la pantalla del salón.
+
+Si igual lo querés, lo que yo agregaría no es filtros sino **rotar**, que es el
+único arreglo que la gente pide de verdad. Un par de horas.
+
+### De yapa: bajar tu propia foto
+
+No estaba pedido y creo que vale más que cualquier editor. Si alguien sube algo
+de lo que se arrepiente, hoy tiene que encontrarlos a ustedes en la fiesta. Un
+invitado puede bajar una foto suya de un toque; va a la papelera y ustedes la
+pueden recuperar. Lo que **no** puede es volver a publicar una que ustedes
+ocultaron.
+
+## Fase 2 — lo que faltaba del plan
+
+### Los momentos los declara el anfitrión, no el reloj
+
+Pensé en derivar "Ceremonia", "Brindis" y "Fiesta" de la hora. Ninguna boda
+respeta el cronograma, y una foto del brindis archivada en "Ceremonia" es peor
+que no tener momentos. Ahora hay botones en `Pantalla` y cada foto que se suba
+queda marcada con el momento que esté prendido. Cero trabajo para los invitados.
+
+La lista vive en `event.config.ts → moments`: Llegada, Ceremonia, Brindis,
+Fiesta, Madrugada. Cambiarla es una línea.
+
+### El libro de firmas graba el audio y delega el video
+
+El audio se graba en la app, manteniendo apretado, como un audio de WhatsApp.
+El video **abre la cámara del celular** en vez de grabar en el navegador: el
+grabador de iOS resuelve orientación, permisos y compresión mucho mejor que
+nosotros, y un video que sale de costado no tiene arreglo.
+
+Todo pasa por la misma cola en IndexedDB que las fotos, así que una firma grabada
+sin señal espera y sube sola cuando vuelve el wifi.
+
+**En la pantalla del salón sólo salen las firmas escritas.** Un cartel que diga
+"fulano dejó un audio" sobre un proyector sin parlantes no le sirve a nadie. Los
+audios y los videos quedan en la app y en la descarga final.
+
+### La pantalla ahora intercala
+
+Cada 7 diapositivas (`screen.interstitialEvery`) entra una tarjeta en vez de una
+foto, rotando entre tres: una firma del libro, una consigna, y el podio de quién
+subió más. Si alguna no tiene contenido — todavía no firmó nadie, hay un solo
+fotógrafo — se saltea sola y sigue con la siguiente.
+
+### La app pasó a tener pestañas
+
+Cinco features no entran en una barra de tres botones. Abajo quedaron
+**Fotos · Tesoro · (obturador) · Libro · Yo**, con el obturador en el medio y más
+grande que todo lo demás. "Rollo" se fue al encabezado de Fotos, que es donde se
+busca, y "Mías" dejó de ser un círculo sin explicación y es la pestaña **Yo**.
+
+El admin pasó a cinco pestañas: Fotos · Libro · Invitados · Pantalla · Evento.
+Las consignas y el momento viven en **Pantalla**, porque las tres cosas son "qué
+está haciendo la fiesta ahora mismo".
+
+## Fase 3 — caras
+
+### `@vladmandic/face-api` en vez de FaceX
+
+La investigación recomendaba FaceX. **No está publicado en npm** — sólo en
+GitHub. Instalar desde un commit de GitHub algo de lo que depende la noche de la
+boda no me pareció sano.
+
+Quedó `@vladmandic/face-api` (MIT, 1.7.15, en npm), que la investigación ya tenía
+como segunda opción. Los vectores son de **128 dimensiones** en vez de 512, lo
+que además hace más barata la búsqueda en Postgres.
+
+Los modelos están servidos desde nuestro propio dominio (`public/models/`), no
+desde un CDN: son 6,7 MB y el wifi del salón no es lugar para depender de un
+tercero.
+
+**Los invitados no pagan nada de esto.** El motor entra en un bundle aparte que
+sólo carga la pantalla del salón, y está excluido a propósito del caché del
+service worker. Un invitado sigue descargando 597 KB.
+
+### El barrido corre en el proyector, y sólo si entra con el código de anfitrión
+
+Es la única máquina de la fiesta que está enchufada, quieta y sin batería que
+cuidar. Procesa de a dos fotos entre diapositiva y diapositiva.
+
+La función que guarda las caras **exige el claim de anfitrión**. Si abren
+`/screen` con el código de invitado, el carrusel anda igual pero no agrupa caras.
+
+### Los vectores no salen de Postgres
+
+La columna `embedding` está **revocada** para los invitados: pueden leer el
+recuadro de la cara y a qué grupo pertenece, nunca el vector. Es el único dato
+del esquema que es biométrico por sí solo.
+
+Y **arranca apagado**. Ustedes lo prenden desde `Evento`. Un dato biométrico no
+se recolecta por defecto.
+
+### El umbral está más cerrado que el de fábrica
+
+`face-api` recomienda 0.6 de distancia; usé **0.55**. En un salón oscuro, un
+falso positivo mete las fotos de otra persona en "tus fotos" — un error de
+privacidad. Un falso negativo sólo parte a alguien en dos grupos y hay que tocar
+dos veces. Prefiero equivocarme para ese lado.
+
+### "No me agrupen" borra de verdad
+
+Cuando alguien se sale, borramos su grupo y sus caras, y guardamos el centroide
+en una lista de bloqueo para que el barrido no lo reconstruya la próxima vez que
+lo detecte en la foto de otro. Sin esa lista, "salirse" duraría hasta el
+siguiente barrido.
+
+Lo que **no** hace: su cara puede seguir apareciendo en fotos de otros, como en
+cualquier álbum. El aviso en la app lo dice así.
+
+En `Evento` hay además **Borrar todas las caras**, para cuando cierren el álbum.
+Las fotos quedan; los vectores no.
+
+## Cosas que quedaron sin probar con manos de verdad
+
+- El gesto de mantener apretado para grabar un audio, en un iPhone.
+- Un video del libro de firmas grabado con la cámara nativa de iOS.
+- El barrido de caras sobre fotos reales de una fiesta: agrupamiento, calidad
+  de los recortes y cuánto tarda.
+- El podio en la pantalla (verifiqué el diseño, no el conteo con gente real).
+- Cuántas fotos aguanta el mosaico: hoy la galería trae las **500 más nuevas**.
+  Con 5.000 fotos hay que paginar. No es un problema de la noche, sí del día
+  después.

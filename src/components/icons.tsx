@@ -1,6 +1,6 @@
 /**
- * Drawn at the same weight as the toile vignette on the invitation, so the
- * controls read as part of the same engraving rather than a borrowed icon set.
+ * Drawn at the same weight as the line art on the invitation, so the controls
+ * read as part of the same engraving rather than a borrowed icon set.
  */
 function Glyph({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
@@ -168,6 +168,115 @@ export function IconStats({ className }: IconProps) {
   return (
     <Glyph className={className}>
       <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+    </Glyph>
+  )
+}
+
+export function IconHeart({ className, filled = false }: IconProps & { filled?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className={`size-6 ${className ?? ''}`}
+    >
+      <path d="M12 20.3 4.6 13a4.7 4.7 0 0 1 6.6-6.7l.8.8.8-.8A4.7 4.7 0 0 1 19.4 13Z" />
+    </svg>
+  )
+}
+
+export function IconHunt({ className }: IconProps) {
+  return (
+    <Glyph className={className}>
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="12" cy="12" r="3.5" />
+      <path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" />
+    </Glyph>
+  )
+}
+
+export function IconBook({ className }: IconProps) {
+  return (
+    <Glyph className={className}>
+      <path d="M12 6.5C10.4 5.2 8.2 4.5 4 4.5v13c4.2 0 6.4.7 8 2 1.6-1.3 3.8-2 8-2v-13c-4.2 0-6.4.7-8 2Z" />
+      <path d="M12 6.5v12" />
+    </Glyph>
+  )
+}
+
+export function IconUser({ className }: IconProps) {
+  return (
+    <Glyph className={className}>
+      <circle cx="12" cy="8" r="3.6" />
+      <path d="M4.8 20a7.2 7.2 0 0 1 14.4 0" />
+    </Glyph>
+  )
+}
+
+export function IconMic({ className }: IconProps) {
+  return (
+    <Glyph className={className}>
+      <rect x="9" y="2.8" width="6" height="11" rx="3" />
+      <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0" />
+      <path d="M12 18v3.2M9 21.2h6" />
+    </Glyph>
+  )
+}
+
+export function IconVideo({ className }: IconProps) {
+  return (
+    <Glyph className={className}>
+      <rect x="2.5" y="6" width="13" height="12" rx="2.5" />
+      <path d="m15.5 11 6-3.2v8.4l-6-3.2Z" />
+    </Glyph>
+  )
+}
+
+export function IconWrite({ className }: IconProps) {
+  return (
+    <Glyph className={className}>
+      <path d="M4 20h4L19.2 8.8a2.4 2.4 0 0 0-3.4-3.4L4.6 16.6Z" />
+      <path d="m14.6 6.6 3.4 3.4" />
+    </Glyph>
+  )
+}
+
+export function IconSend({ className }: IconProps) {
+  return (
+    <Glyph className={className}>
+      <path d="M3.4 11.3 20.5 4l-7.3 17.1-2.1-7.6Z" />
+      <path d="m11.1 13.5 9.4-9.5" />
+    </Glyph>
+  )
+}
+
+export function IconFaces({ className }: IconProps) {
+  return (
+    <Glyph className={className}>
+      <rect x="3" y="3" width="18" height="18" rx="3" />
+      <circle cx="12" cy="10" r="2.8" />
+      <path d="M7 18.2a5.4 5.4 0 0 1 10 0" />
+    </Glyph>
+  )
+}
+
+export function IconPlus({ className }: IconProps) {
+  return (
+    <Glyph className={className}>
+      <path d="M12 5v14M5 12h14" />
+    </Glyph>
+  )
+}
+
+export function IconCamera({ className }: IconProps) {
+  return (
+    <Glyph className={className}>
+      <path d="M3 8.5h3.2l1.6-2.4h8.4l1.6 2.4H21a1 1 0 0 1 1 1v8.5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1Z" />
+      <circle cx="12" cy="13.5" r="3.6" />
     </Glyph>
   )
 }

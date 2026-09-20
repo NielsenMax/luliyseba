@@ -9,22 +9,37 @@ interface Variant {
   contentType: string
 }
 
-interface QueuedUpload {
+interface Common {
   id: string
+  attempts: number
+  createdAt: number
+  rowCreated: boolean
+}
+
+interface QueuedPhoto extends Common {
+  target: 'photo'
   kind: MediaKind
   web: Variant
   original: Variant | null
   width: number
   height: number
   takenAt: string
+  challengeId: string | null
   webKey: string | null
-  rowCreated: boolean
-  attempts: number
-  createdAt: number
 }
 
+interface QueuedNote extends Common {
+  target: 'message'
+  kind: 'audio' | 'video'
+  media: Variant
+  durationMs: number | null
+  mediaKey: string | null
+}
+
+type QueuedItem = QueuedPhoto | QueuedNote
+
 interface QueueDB extends DBSchema {
-  uploads: { key: string; value: QueuedUpload; indexes: { 'by-created': number } }
+  uploads: { key: string; value: QueuedItem; indexes: { 'by-created': number } }
 }
 
 export interface QueueState {
@@ -41,10 +56,22 @@ const listeners = new Set<(state: QueueState) => void>()
 let state: QueueState = { pending: 0, stalled: false }
 
 function db() {
-  database ??= openDB<QueueDB>('luliyseba-uploads', 1, {
-    upgrade(instance) {
-      const store = instance.createObjectStore('uploads', { keyPath: 'id' })
-      store.createIndex('by-created', 'createdAt')
+  database ??= openDB<QueueDB>('luliyseba-uploads', 2, {
+    upgrade(instance, from, _to, tx) {
+      if (from < 1) {
+        const store = instance.createObjectStore('uploads', { keyPath: 'id' })
+        store.createIndex('by-created', 'createdAt')
+      }
+      // A phone that walked out of range mid-upload is holding the guest's only
+      // copy of that photo; the guestbook arrived later, so anything already
+      // queued is one.
+      if (from === 1) {
+        void tx.objectStore('uploads').openCursor().then(async function step(cursor) {
+          if (!cursor) return
+          await cursor.update({ ...(cursor.value as QueuedPhoto), target: 'photo', challengeId: null })
+          return step(await cursor.continue())
+        })
+      }
     },
   })
   return database
@@ -61,11 +88,12 @@ async function publishState(stalled = state.stalled) {
   for (const listener of listeners) listener(state)
 }
 
-export async function enqueue(files: File[]): Promise<void> {
+export async function enqueuePhotos(files: File[], challengeId: string | null = null): Promise<void> {
   const instance = await db()
   for (const file of files) {
     const media = await processFile(file)
     await instance.put('uploads', {
+      target: 'photo',
       id: crypto.randomUUID(),
       kind: media.kind,
       web: media.web,
@@ -73,12 +101,34 @@ export async function enqueue(files: File[]): Promise<void> {
       width: media.width,
       height: media.height,
       takenAt: media.takenAt,
+      challengeId,
       webKey: null,
       rowCreated: false,
       attempts: 0,
       createdAt: Date.now(),
     })
   }
+  await publishState()
+  void pump()
+}
+
+export async function enqueueNote(
+  blob: Blob,
+  contentType: string,
+  durationMs: number | null,
+  kind: 'audio' | 'video',
+): Promise<void> {
+  await (await db()).put('uploads', {
+    target: 'message',
+    id: crypto.randomUUID(),
+    kind,
+    media: { blob, contentType },
+    durationMs,
+    mediaKey: null,
+    rowCreated: false,
+    attempts: 0,
+    createdAt: Date.now(),
+  })
   await publishState()
   void pump()
 }
@@ -100,7 +150,7 @@ export async function pump(): Promise<void> {
       if (!navigator.onLine) return void (await publishState(true))
 
       try {
-        await advance(next)
+        await (next.target === 'photo' ? advancePhoto(next) : advanceNote(next))
         await publishState(false)
       } catch (failure) {
         console.error('[luliyseba] subida reintentando', next.id, failure)
@@ -117,7 +167,7 @@ export async function pump(): Promise<void> {
   }
 }
 
-async function advance(item: QueuedUpload): Promise<void> {
+async function advancePhoto(item: QueuedPhoto): Promise<void> {
   const instance = await db()
 
   if (!item.webKey) {
@@ -140,6 +190,7 @@ async function advance(item: QueuedUpload): Promise<void> {
       bytes: item.web.blob.size,
       kind: item.kind,
       taken_at: item.takenAt,
+      challenge_id: item.challengeId,
     })
     if (error) throw new Error(error.message)
 
@@ -159,12 +210,37 @@ async function advance(item: QueuedUpload): Promise<void> {
   await instance.delete('uploads', item.id)
 }
 
-async function putObject(photoId: string, variant: 'web' | 'original', file: Variant) {
+async function advanceNote(item: QueuedNote): Promise<void> {
+  const instance = await db()
+
+  if (!item.mediaKey) {
+    const { key } = await putObject(item.id, 'message', item.media)
+    item.mediaKey = key
+    await instance.put('uploads', item)
+  }
+
+  const session = getSession()
+  if (!session) throw new Error('No hay sesión')
+
+  const { error } = await supabase.from('messages').insert({
+    id: item.id,
+    guest_id: session.guestId,
+    kind: item.kind,
+    body: null,
+    media_key: item.mediaKey,
+    duration_ms: item.durationMs,
+  })
+  if (error) throw new Error(error.message)
+
+  await instance.delete('uploads', item.id)
+}
+
+async function putObject(itemId: string, variant: 'web' | 'original' | 'message', file: Variant) {
   const response = await fetch('/api/upload', {
     method: 'POST',
     headers: {
       'content-type': file.contentType,
-      'x-photo-id': photoId,
+      'x-item-id': itemId,
       'x-variant': variant,
       authorization: `Bearer ${getToken() ?? ''}`,
     },

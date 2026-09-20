@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { copy } from '../../copy'
 import { mediaUrl } from '../../lib/media'
-import { purgeDeleted, setPhotoStatus, updateSettings } from '../../lib/admin'
+import { purgeDeleted, setContentStatus, updateSettings } from '../../lib/admin'
 import { IconButton } from './IconButton'
 import { IconCheck, IconHide, IconPin, IconRestore, IconShow, IconTrash } from '../icons'
-import type { Photo, PhotoStatus } from '../../lib/database.types'
+import type { Photo, ContentStatus } from '../../lib/database.types'
 
-const FILTERS: { status: PhotoStatus; label: string }[] = [
+const FILTERS: { status: ContentStatus; label: string }[] = [
   { status: 'visible', label: 'En la pantalla' },
   { status: 'pending', label: 'Esperando' },
   { status: 'hidden', label: 'Ocultas' },
@@ -14,7 +14,7 @@ const FILTERS: { status: PhotoStatus; label: string }[] = [
 ]
 
 export function PhotosPanel({ photos }: { photos: Photo[] }) {
-  const [filter, setFilter] = useState<PhotoStatus>('visible')
+  const [filter, setFilter] = useState<ContentStatus>('visible')
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [confirmingPurge, setConfirmingPurge] = useState(false)
 
@@ -94,21 +94,21 @@ export function PhotosPanel({ photos }: { photos: Photo[] }) {
               <IconButton
                 icon={<IconCheck />}
                 label={copy.admin.approve}
-                onClick={() => act(() => setPhotoStatus(ids, 'visible'))}
+                onClick={() => act(() => setContentStatus(ids, 'visible'))}
               />
             )}
             {filter === 'visible' && (
               <IconButton
                 icon={<IconHide />}
                 label={copy.admin.hide}
-                onClick={() => act(() => setPhotoStatus(ids, 'hidden'))}
+                onClick={() => act(() => setContentStatus(ids, 'hidden'))}
               />
             )}
             {(filter === 'hidden' || filter === 'deleted') && (
               <IconButton
                 icon={filter === 'deleted' ? <IconRestore /> : <IconShow />}
                 label={filter === 'deleted' ? copy.admin.restore : copy.admin.unhide}
-                onClick={() => act(() => setPhotoStatus(ids, 'visible'))}
+                onClick={() => act(() => setContentStatus(ids, 'visible'))}
               />
             )}
             {filter !== 'deleted' && ids.length === 1 && (
@@ -123,7 +123,7 @@ export function PhotosPanel({ photos }: { photos: Photo[] }) {
                 icon={<IconTrash />}
                 label={copy.admin.delete}
                 tone="danger"
-                onClick={() => act(() => setPhotoStatus(ids, 'deleted'))}
+                onClick={() => act(() => setContentStatus(ids, 'deleted'))}
               />
             )}
           </div>

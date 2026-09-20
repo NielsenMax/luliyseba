@@ -16,16 +16,36 @@ export const event = {
     accent: '#F4EFE6',
   },
 
+  /** The host advances these from the console; a wedding never runs on time. */
+  moments: ['Llegada', 'Ceremonia', 'Brindis', 'Fiesta', 'Madrugada'] as const,
+
   screen: {
     slideDurationMs: 6000,
     crossfadeMs: 900,
     /** Photos kept in memory so a dropped connection never blanks the projector. */
     bufferSize: 60,
+    /** Every nth slide steps aside for a message, a consigna or the podium. */
+    interstitialEvery: 7,
+    /** A liked photo is drawn this many extra times for each like it holds. */
+    likeWeight: 1.5,
+    /** Slides that must pass before a photo may come round again. */
+    repeatGuard: 12,
   },
 
   upload: {
     /** Longest edge of the web copy. Keeps venue-wifi uploads near 1 MB. */
     maxEdgePx: 2048,
     jpegQuality: 0.85,
+    /** Voice notes are a guestbook entry, not a podcast. */
+    maxVoiceNoteMs: 60_000,
+  },
+
+  faces: {
+    /** tinyFaceDetector input size. 416 finds the faces at the back of a group
+     *  shot; 320 is faster and misses them. */
+    inputSize: 416,
+    minConfidence: 0.4,
+    /** Photos per sweep tick, so the slideshow it runs behind never stutters. */
+    batchSize: 2,
   },
 } as const

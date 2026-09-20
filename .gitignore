@@ -19,3 +19,6 @@ supabase/.temp/
 
 # Código de anfitrión
 .host-code
+
+# Los modelos de caras se copian desde node_modules en cada build
+public/models/

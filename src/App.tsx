@@ -1,8 +1,8 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Suspense, lazy, useState } from 'react'
-import { getSession } from './lib/session'
+import { getSession, leave } from './lib/session'
 import { Join } from './routes/Join'
-import { Gallery } from './routes/Gallery'
+import { Guest } from './routes/Guest'
 
 // Guests arrive on venue wifi and never open these two, so they stay out of
 // the first-load bundle.
@@ -11,6 +11,11 @@ const Admin = lazy(() => import('./routes/Admin').then((m) => ({ default: m.Admi
 
 export function App() {
   const [session, setSession] = useState(getSession)
+
+  function goodbye() {
+    leave()
+    setSession(null)
+  }
 
   return (
     <BrowserRouter>
@@ -24,7 +29,13 @@ export function App() {
           />
           <Route
             path="/"
-            element={session ? <Gallery session={session} /> : <Join onJoined={setSession} />}
+            element={
+              session ? (
+                <Guest session={session} onLeave={goodbye} />
+              ) : (
+                <Join onJoined={setSession} />
+              )
+            }
           />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

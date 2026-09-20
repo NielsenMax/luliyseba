@@ -1,23 +1,42 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { copy } from '../copy'
 import { mediaUrl } from '../lib/media'
-import { IconClose } from './icons'
-import type { Photo } from '../lib/database.types'
+import { editOwnPhoto, takeOwnPhotoDown } from '../lib/photos'
+import { setHeart, type Hearts } from '../lib/likes'
+import { Sheet } from './Sheet'
+import { IconClose, IconHeart, IconTrash, IconWrite } from './icons'
+import type { Challenge, Photo } from '../lib/database.types'
 
 /** Slides this far from the one on screen keep their media mounted, so a swipe
  *  lands on a picture that is already there instead of a blank frame. */
 const MOUNTED_NEIGHBOURS = 2
 
+const DOUBLE_TAP_MS = 300
+
 interface Props {
   photos: Photo[]
   startIndex: number
   names: Map<string, string>
+  challenges: Challenge[]
+  hearts: Hearts
+  guestId: string
   onClose: () => void
 }
 
-export function PhotoViewer({ photos, startIndex, names, onClose }: Props) {
+export function PhotoViewer({
+  photos,
+  startIndex,
+  names,
+  challenges,
+  hearts,
+  guestId,
+  onClose,
+}: Props) {
   const track = useRef<HTMLDivElement>(null)
+  const lastTap = useRef(0)
   const [index, setIndex] = useState(startIndex)
+  const [captioning, setCaptioning] = useState(false)
+  const [draft, setDraft] = useState('')
 
   useLayoutEffect(() => {
     const strip = track.current
@@ -52,7 +71,33 @@ export function PhotoViewer({ photos, startIndex, names, onClose }: Props) {
     if (landed !== index) setIndex(landed)
   }
 
-  const credit = names.get(photos[index]?.guest_id ?? '') ?? ''
+  const current = photos[index]
+  const liked = current ? hearts.mine.has(current.id) : false
+  const count = current ? (hearts.counts.get(current.id) ?? 0) : 0
+  const owned = current?.guest_id === guestId
+  const consigna = challenges.find((challenge) => challenge.id === current?.challenge_id)
+
+  function love(on: boolean) {
+    if (current) void setHeart(current.id, guestId, on)
+  }
+
+  /** Two taps on the picture love it, the way they do everywhere else. A tap
+   *  on the letterbox around it, or on the cross, is what closes. */
+  function tapped() {
+    const now = Date.now()
+    if (now - lastTap.current < DOUBLE_TAP_MS) {
+      lastTap.current = 0
+      love(true)
+      return
+    }
+    lastTap.current = now
+  }
+
+  async function saveCaption() {
+    if (!current) return
+    await editOwnPhoto(current.id, { caption: draft.trim() || null })
+    setCaptioning(false)
+  }
 
   return (
     <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-burgundy-deep">
@@ -73,14 +118,17 @@ export function PhotoViewer({ photos, startIndex, names, onClose }: Props) {
                 controls
                 playsInline
                 onClick={(playback) => playback.stopPropagation()}
-                className="max-h-[80dvh] max-w-full"
+                className="max-h-[72dvh] max-w-full"
               />
             ) : (
               <img
                 src={mediaUrl(photo.original_key ?? photo.web_key)}
                 alt={copy.gallery.by(names.get(photo.guest_id) ?? '')}
-                onClick={(picture) => picture.stopPropagation()}
-                className="max-h-[80dvh] max-w-full object-contain"
+                onClick={(picture) => {
+                  picture.stopPropagation()
+                  tapped()
+                }}
+                className="max-h-[72dvh] max-w-full object-contain"
               />
             )}
           </div>
@@ -103,13 +151,76 @@ export function PhotoViewer({ photos, startIndex, names, onClose }: Props) {
         </button>
       </div>
 
-      {credit && (
-        <p
-          className="absolute inset-x-0 text-center text-airmail"
-          style={{ bottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
+      {current && (
+        <div
+          className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 px-5"
+          style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom))' }}
         >
-          {copy.gallery.by(credit)}
-        </p>
+          <div className="min-w-0 flex-1">
+            {consigna && (
+              <p className="postal-label text-[0.55rem] text-kraft">{consigna.prompt}</p>
+            )}
+            <p className="mt-1 text-airmail">{copy.gallery.by(names.get(current.guest_id) ?? '')}</p>
+            {current.caption && (
+              <p className="mt-1 text-cream/90">{current.caption}</p>
+            )}
+
+            {owned && (
+              <div className="mt-3 flex gap-2">
+                <button
+                  onClick={() => {
+                    setDraft(current.caption ?? '')
+                    setCaptioning(true)
+                  }}
+                  aria-label={copy.photo.caption}
+                  className="grid size-11 place-items-center rounded-full border border-airmail/40 text-airmail"
+                >
+                  <IconWrite className="size-5" />
+                </button>
+                <button
+                  onClick={() => void takeOwnPhotoDown(current.id).then(onClose)}
+                  aria-label={copy.photo.remove}
+                  className="grid size-11 place-items-center rounded-full border border-kraft/60 text-kraft"
+                >
+                  <IconTrash className="size-5" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          <button
+            onClick={() => love(!liked)}
+            aria-pressed={liked}
+            aria-label={liked ? copy.photo.liked : copy.photo.like}
+            className={`flex shrink-0 flex-col items-center gap-1 p-2 ${
+              liked ? 'text-cream' : 'text-airmail'
+            }`}
+          >
+            <IconHeart className="size-8" filled={liked} />
+            {count > 0 && <span className="stamped text-xs">{count}</span>}
+          </button>
+        </div>
+      )}
+
+      {captioning && (
+        <Sheet title={copy.photo.caption} onClose={() => setCaptioning(false)}>
+          <textarea
+            value={draft}
+            onChange={(typed) => setDraft(typed.target.value)}
+            placeholder={copy.photo.captionPlaceholder}
+            maxLength={280}
+            rows={3}
+            autoFocus
+            className="w-full resize-none rounded-lg border border-airmail/30 bg-burgundy px-4 py-3
+                       text-cream placeholder:text-airmail-dim focus:border-airmail"
+          />
+          <button
+            onClick={() => void saveCaption()}
+            className="postal-label mt-3 w-full rounded-lg bg-cream py-4 text-sm text-burgundy"
+          >
+            {copy.photo.save}
+          </button>
+        </Sheet>
       )}
     </div>
   )

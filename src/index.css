@@ -57,10 +57,11 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* The admin's tab bar owns the bottom of the screen, and the selection bar
-     has to clear it. Both read this height from here. */
+  /* Both bottom bars own the bottom of the screen, and whatever floats above
+     them has to clear it. Every such rule reads the height from here. */
   :root {
     --tabbar-height: 4.5rem;
+    --guest-bar-height: 5.75rem;
   }
 
   /* Every tile and control is a tap target; text selection only fires the
@@ -81,6 +82,13 @@
 /* Every section label on the invitation is set this way: small, wide, quiet. */
 .postal-label {
   letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+/* A bottom bar splits a phone five ways, and "Invitados" set at the tracking
+   above overflows its share. Same uppercase voice, tightened to fit. */
+.tab-label {
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
@@ -120,8 +128,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 78px;
-  height: 78px;
+  width: 72px;
+  height: 72px;
   border-radius: 50%;
   border: 2px solid var(--color-cream);
   background: transparent;
@@ -130,8 +138,8 @@
 
 .shutter::after {
   content: "";
-  width: 62px;
-  height: 62px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   background: var(--color-cream);
   transition: transform 140ms ease-out;
@@ -184,6 +192,36 @@
   animation: reveal var(--reveal-ms, 900ms) ease-out forwards;
 }
 
+
+/* A consigna already photographed is cancelled the way a stamp is: the mark
+   goes over the prompt, at an angle no typesetter would have chosen. */
+.stamp-mark {
+  display: inline-block;
+  transform: rotate(-7deg);
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  padding: 0.1rem 0.4rem;
+}
+
+/* Everything that asks the guest for words arrives from the bottom edge, where
+   their thumb already is. */
+@keyframes rise {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+.sheet {
+  animation: rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes throb {
+  50% { opacity: 0.4; }
+}
+
+.recording {
+  animation: throb 900ms ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .flash-burst {
     animation-duration: 1ms;
@@ -192,6 +230,12 @@
     animation: none;
     border-color: var(--color-airmail);
     opacity: 0.5;
+  }
+  .sheet {
+    animation-duration: 1ms;
+  }
+  .recording {
+    animation: none;
   }
   *,
   *::before,

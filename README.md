@@ -1,7 +1,9 @@
 # Luli y Seba
 
 Webapp de fotos en vivo para el casamiento. Los invitados escanean el QR de la
-mesa, sacan fotos, y aparecen al instante en la pantalla del salón.
+mesa, sacan fotos, y aparecen al instante en la pantalla del salón. Además hay
+corazones, una búsqueda del tesoro, un libro de firmas y agrupamiento de caras
+para que cada uno encuentre las suyas.
 
 Sin instalar nada, sin cuentas, sin contraseñas.
 
@@ -20,16 +22,20 @@ Las fotos nunca pasan por Supabase, así que el plan gratuito alcanza de sobra.
 
 | Ruta | Quién | Qué |
 |---|---|---|
-| `/#c=CODIGO` | invitados | entrar, ver la galería, subir fotos |
-| `/screen#c=CODIGO` | el salón | slideshow a pantalla completa con el QR |
-| `/admin` | los novios | moderar, borrar, controlar la pantalla |
+| `/#c=CODIGO` | invitados | fotos, consignas, libro de firmas, tus caras |
+| `/screen#c=CODIGO` | el salón | slideshow con el QR, firmas, consignas y podio |
+| `/admin` | los novios | moderar, controlar la pantalla, momentos, consignas, caras |
+
+La pantalla del salón acepta el código de invitado, pero si entra con el de
+**anfitrión** además agrupa las caras mientras pasa las fotos.
 
 ## Estado del aprovisionamiento
 
 | Recurso | Estado |
 |---|---|
 | Proyecto Supabase `boda-luliyseba` (`hdqxikptsiezbuvzogte`) | listo, region `sa-east-1` |
-| Migraciones `0001` y `0002` | aplicadas |
+| Migraciones `0001` a `0006` | aplicadas |
+| CORS del bucket R2 (`r2-cors.json`) | aplicado: hace falta para leer los píxeles al detectar caras |
 | RLS verificado contra `anon` | sin token no se lee ni se escribe nada |
 | Bucket R2 `luliyseba-media` | creado |
 | Proyecto Pages `luliyseba` | desplegado en luliyseba.pages.dev |
@@ -119,16 +125,37 @@ Corrido contra `luliyseba.fernet.cc` y el proyecto real, no contra local.
 | Invitado intenta ocultar una foto | sin efecto, RLS lo filtra |
 | `/api/purge` con token de anfitrión | borra de R2, deja de servirse |
 | `/api/purge` con token de invitado | 403 `not_allowed` |
+| Corazón a nombre de otro | 403 |
+| Pie de foto ajeno | sin efecto |
+| Invitado reescribe `web_key` o `bytes` | revertido por el trigger |
+| Invitado baja su propia foto | va a la papelera |
+| Invitado reactiva una foto que ocultó el anfitrión | `not_allowed` |
+| Invitado publica una consigna en vez de proponerla | rechazado |
+| Firma de audio sin archivo | rechazada por el `check` |
+| `record_faces` con token de invitado | `not_allowed` |
+| `record_faces` con las caras apagadas | guarda 0 |
+| Invitado lee la columna `embedding` | 403 |
+| Reclamar un grupo y salirse | el grupo se borra y no se reconstruye |
+
+En la pantalla del salón vi en vivo la tarjeta del libro de firmas y la de
+consignas entrando cada 7 diapositivas; el podio lo verifiqué sólo de diseño.
 
 Lo que **no** está probado todavía, y solo se prueba con gente y teléfonos de
 verdad: Realtime llegando a la pantalla del salón, la cola de subida completa,
-HEIC y orientación EXIF desde un iPhone, y el test de modo avión.
+HEIC y orientación EXIF desde un iPhone, el test de modo avión, grabar un audio
+manteniendo apretado en un iPhone, y el barrido de caras sobre fotos de fiesta.
 
 ## La noche de la fiesta
 
 - Abrí `luliyseba.fernet.cc/screen#c=CODIGO` en la máquina del proyector, en pantalla
   completa. Dejá la pestaña abierta: si se corta el wifi se recupera sola.
 - Tené `/admin` abierto en el celular. Ocultar una foto son dos toques.
+- En `Pantalla`, andá marcando el momento (Llegada, Ceremonia, Brindis, Fiesta,
+  Madrugada). Cada foto queda archivada con el que esté prendido.
+- Las consignas que propongan los invitados te llegan ahí mismo, en gris.
+  Activarlas es un toque y salen en la pantalla.
+- Las caras arrancan **apagadas**. Si las querés, prendelas en `Evento` y dejá
+  la pantalla del salón abierta con el código de anfitrión.
 - Borrar manda a la papelera y desaparece al instante de todos lados. Los
   archivos recién se van para siempre cuando vaciás la papelera.
 - **Si hay que arreglar algo en caliente, avisá que recarguen.** La app se
@@ -145,7 +172,13 @@ npm run download-all
 Baja todo de R2 (originales y versiones web) a `./downloads`. Necesita `rclone`;
 el script te dice cómo configurarlo.
 
+Cuando cierren el álbum, `Evento → Borrar todas las caras` borra los vectores
+para siempre. Las fotos quedan.
+
 ## Decisiones que conviene conocer
+
+Las de las fases 2 y 3 están en [docs/01-decisiones-fase-2-y-3.md](docs/01-decisiones-fase-2-y-3.md),
+con el porqué de cada una y qué haría distinto si no les cierran.
 
 - **La estética sale de bodaluliyseba.com.ar, no de una foto de la invitación.**
   Los valores están leídos del sitio: bordó `#64252E`, crema `#F4EFE6`, azul
@@ -172,3 +205,12 @@ el script te dice cómo configurarlo.
   por hora, y en un salón todos los invitados salen por la misma IP del wifi.
 - **HEIC de iPhone** se resuelve con `createImageBitmap`, que en Safari usa el
   decodificador del sistema. No hace falta ninguna librería.
+- **El motor de caras pesa 7 MB y ningún invitado lo descarga.** Está en un
+  bundle aparte, excluido a propósito del caché del service worker, y sólo lo
+  carga la pantalla del salón. Un invitado baja 597 KB.
+- **Los vectores de caras no salen de Postgres.** La columna `embedding` está
+  revocada para `authenticated`: se lee el recuadro y el grupo, nunca el vector.
+- **Editar fotos a mano desde psql o el editor SQL de Supabase funciona**, pero
+  no era así: los triggers que impiden que un invitado reescriba columnas que no
+  son suyas también ataban a `postgres`, donde no hay JWT, y revertían la edición
+  sin avisar. Desde la migración `0006` sólo atan a quien llega con un token.

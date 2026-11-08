@@ -85,10 +85,10 @@
   text-transform: uppercase;
 }
 
-/* A bottom bar splits a phone five ways, and "Invitados" set at the tracking
-   above overflows its share. Same uppercase voice, tightened to fit. */
+/* The console's bar splits a 375px phone six ways, 62px each, and "Invitados"
+   set at the tracking above runs to 69px. Same uppercase voice, tightened to fit. */
 .tab-label {
-  letter-spacing: 0.08em;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
 }
 

@@ -84,7 +84,7 @@ function Console({ session }: { session: Session }) {
             }`}
           >
             {icon}
-            <span className="tab-label text-[0.6rem] leading-tight">{copy.admin.tabs[name]}</span>
+            <span className="tab-label text-[0.55rem] leading-tight">{copy.admin.tabs[name]}</span>
           </button>
         ))}
       </nav>

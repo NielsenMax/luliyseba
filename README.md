@@ -1,11 +1,13 @@
 # Luli y Seba
 
-Webapp de fotos en vivo para el casamiento. Los invitados escanean el QR de la
-mesa, sacan fotos, y aparecen al instante en la pantalla del salón. Además hay
-corazones, una búsqueda del tesoro, un libro de firmas y agrupamiento de caras
-para que cada uno encuentre las suyas.
+Webapp de fotos en vivo para el casamiento. Los invitados escanean el QR del
+cartel, sacan fotos, y aparecen al instante en la pantalla del salón. Además hay
+corazones, La Gran Rosca (ocho misiones con foto, y los primeros 30 en
+completarlas se llevan algo), un libro de firmas y agrupamiento de caras para
+que cada uno encuentre las suyas.
 
-Sin instalar nada, sin cuentas, sin contraseñas.
+Sin instalar nada y sin cuentas. La contraseña de la fiesta viaja dentro del
+QR, así que cada uno pone sólo su nombre.
 
 ## Cómo funciona
 
@@ -22,9 +24,10 @@ Las fotos nunca pasan por Supabase, así que el plan gratuito alcanza de sobra.
 
 | Ruta | Quién | Qué |
 |---|---|---|
-| `/#c=CODIGO` | invitados | fotos, consignas, libro de firmas, tus caras |
-| `/screen#c=CODIGO` | el salón | slideshow con el QR, firmas, consignas y podio |
-| `/admin` | los novios | moderar, controlar la pantalla, momentos, consignas, caras |
+| `/#c=CODIGO` | invitados | fotos, La Gran Rosca, libro de firmas, tus caras |
+| `/screen#c=CODIGO` | el salón | slideshow con el QR, firmas, La Gran Rosca y podio |
+| `/admin` | los novios y el Contacto | moderar, pantalla, momentos, misiones, ganadores, caras |
+| `/cartel#c=CODIGO` | para imprimir | el cartel A6 de La Gran Rosca con el QR |
 
 La pantalla del salón acepta el código de invitado, pero si entra con el de
 **anfitrión** además agrupa las caras mientras pasa las fotos.
@@ -34,7 +37,7 @@ La pantalla del salón acepta el código de invitado, pero si entra con el de
 | Recurso | Estado |
 |---|---|
 | Proyecto Supabase `boda-luliyseba` (`hdqxikptsiezbuvzogte`) | listo, region `sa-east-1` |
-| Migraciones `0001` a `0011` | aplicadas |
+| Migraciones `0001` a `0012` | aplicadas (el historial de Supabase sólo registra `0001` y `0002`: no usar `supabase db push`) |
 | CORS del bucket R2 (`r2-cors.json`) | aplicado: hace falta para leer los píxeles al detectar caras |
 | RLS verificado contra `anon` | sin token no se lee ni se escribe nada |
 | Bucket R2 `luliyseba-media` | creado |
@@ -76,11 +79,19 @@ wrangler pages secret put HOST_CODE  --project-name luliyseba   # abre /admin
 
 Que sean distintos y que el de anfitrión no se pueda adivinar desde el de invitado.
 
+El de invitados es **la santina**. Se compara sin mayúsculas, espacios ni
+tildes, porque es una palabra que se dice en voz alta: `La Santina`,
+`lasantina` y `la santína` entran igual. El de anfitrión se compara exacto.
+
 ### 3. Los carteles de las mesas
 
-En `/admin` → `Evento` está el QR para bajar y el link para copiar. El QR sale
-bordó sobre crema, del tamaño de una estampilla impresa. Probalo desde la
-distancia de la mesa antes de mandarlo a imprimir.
+En `/admin` → `Evento` está el QR para bajar, el link para copiar y el
+**Cartel**: el texto de La Gran Rosca con el QR, en A6 y con línea de corte, listo
+para imprimir desde el navegador. El QR sale bordó sobre crema. Probalo desde
+la distancia de la mesa antes de mandarlo a imprimir.
+
+El admin tiene que estar abierto con el link de invitados (`/admin#c=CODIGO`)
+para poder armar el QR.
 
 ### 4. Dominios
 
@@ -164,6 +175,27 @@ fotos de grupo con poca luz, y después contra selfies y fotos de sobremesa.
 Cada vuelta encontró fallas que no daban error visible — nueve en total —,
 contadas en [docs/01-decisiones-fase-2-y-3.md](docs/01-decisiones-fase-2-y-3.md).
 
+### La Gran Rosca, contra una base local
+
+Corrido con las 12 migraciones sobre la imagen `supabase/postgres` 17, no
+contra producción.
+
+| Prueba | Resultado |
+|---|---|
+| 7 de 8 misiones | sin lugar |
+| La octava | lugar 1, asignado por el trigger al subir la foto |
+| Pedir el lugar otra vez | el mismo, no se duplica |
+| Invitado escribe su lugar o se marca entregado | rechazado / sin efecto |
+| Invitado lee los lugares de otros | no ve ninguno; el conteo total sí |
+| Anfitrión marca entregado / cambia un número | sí / rechazado |
+| Invitado propone una misión | rechazado por RLS |
+| Con moderación: 8 fotos pendientes | cuentan, y no suman al contador público |
+| Se retira una misión y alguien ya tiene las otras 7 | entra al pedir el lugar |
+| Una foto bajada a la papelera | deja de contar |
+| Foto vieja re-etiquetada a una misión | cuenta |
+| Dos invitados terminan con transacciones superpuestas | lugares 4 y 5, en orden de llegada |
+| Orden de las misiones en 20 000 invitados simulados | cada una primera ~1/8 de las veces |
+
 Lo que **no** está probado todavía, y solo se prueba con gente y teléfonos de
 verdad: Realtime llegando a la pantalla del salón, la cola de subida completa,
 HEIC y orientación EXIF desde un iPhone, el test de modo avión, y grabar un
@@ -176,8 +208,15 @@ audio manteniendo apretado en un iPhone.
 - Tené `/admin` abierto en el celular. Ocultar una foto son dos toques.
 - En `Pantalla`, andá marcando el momento (Llegada, Ceremonia, Brindis, Fiesta,
   Madrugada). Cada foto queda archivada con el que esté prendido.
-- Las consignas que propongan los invitados te llegan ahí mismo, en gris.
-  Activarlas es un toque y salen en la pantalla.
+- **La Gran Rosca.** Las 8 misiones están en `Pantalla` → `Misiones`. Los
+  invitados ya no pueden proponer. El Contacto entrega desde `/admin` →
+  `Rosca`: número, nombre, las 8 fotos de cada uno (tocá el nombre) y el tilde
+  de entregado. Si dos ganadores tienen el mismo nombre, la lista lo avisa:
+  pedí la pantalla, el número es lo que vale.
+- **Supabase gratis se pausa a los 7 días sin uso**, y con la base pausada la
+  app no anda. Ya pasó una vez (8/11). Abrí la app el 12 o 13 para que cuente
+  como uso, y otra vez durante la semana siguiente si los invitados todavía
+  van a estar mirando el álbum.
 - Las caras arrancan **apagadas**. Si las querés, prendelas en `Evento` y dejá
   la pantalla del salón abierta con el código de anfitrión. **Una sola pantalla
   barriendo**: con dos abiertas la segunda no rompe nada, pero tampoco ayuda.

@@ -11,14 +11,6 @@ export function useChallenges(): Challenge[] {
   return rows
 }
 
-/** A guest proposes; only the host can publish. The database enforces both. */
-export async function suggestChallenge(prompt: string, guestId: string): Promise<void> {
-  const { error } = await supabase
-    .from('challenges')
-    .insert({ prompt: prompt.trim(), suggested_by: guestId })
-  if (error) throw new Error(error.message)
-}
-
 export async function addChallenge(prompt: string, hostId: string): Promise<void> {
   const { error } = await supabase
     .from('challenges')

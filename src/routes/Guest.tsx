@@ -98,6 +98,8 @@ export function Guest({ session, onLeave }: Props) {
           <Hunt
             challenges={challenges}
             guestId={session.guestId}
+            name={names.get(session.guestId) ?? session.name}
+            uploadsPending={queue.pending}
             onShoot={shoot}
             onPick={pick}
           />

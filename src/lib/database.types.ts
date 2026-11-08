@@ -51,6 +51,7 @@ export type Like = {
 
 export type Challenge = {
   id: string
+  title: string | null
   prompt: string
   status: ChallengeStatus
   suggested_by: string | null
@@ -66,6 +67,13 @@ export type Message = {
   duration_ms: number | null
   status: ContentStatus
   created_at: string
+}
+
+export type RoscaFinisher = {
+  guest_id: string
+  place: number
+  finished_at: string
+  delivered_at: string | null
 }
 
 /** The embedding column is revoked from `authenticated`, so it is absent here
@@ -117,6 +125,7 @@ export type Database = {
       messages: Table<Message, MessageInsert>
       faces: Table<Face, never, [FaceToPhoto]>
       face_clusters: Table<FaceCluster, never>
+      rosca_finishers: Table<RoscaFinisher, never>
     }
     Views: Empty
     Functions: {
@@ -130,6 +139,11 @@ export type Database = {
         Args: Record<string, never>
         Returns: { challenge_id: string; photos: number; mine: number }[]
       }
+      claim_rosca_place: {
+        Args: Record<string, never>
+        Returns: { place: number; finished_at: string }[]
+      }
+      rosca_places_taken: { Args: Record<string, never>; Returns: number }
       claim_cluster: { Args: { p_cluster_id: string; p_claim: boolean }; Returns: void }
       set_faces_opt_out: { Args: { p_on: boolean }; Returns: void }
       forget_all_faces: { Args: Record<string, never>; Returns: void }
@@ -175,8 +189,9 @@ export type GuestInsert = Omit<Guest, 'blocked' | 'faces_opt_out' | 'created_at'
   blocked?: boolean
 }
 
-export type ChallengeInsert = Omit<Challenge, 'id' | 'created_at' | 'status'> & {
+export type ChallengeInsert = Omit<Challenge, 'id' | 'created_at' | 'status' | 'title'> & {
   status?: ChallengeStatus
+  title?: string | null
 }
 
 export type MessageInsert = Omit<Message, 'status' | 'created_at'> & { id: string }

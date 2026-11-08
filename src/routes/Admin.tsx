@@ -10,7 +10,8 @@ import { BookPanel } from '../components/admin/BookPanel'
 import { GuestsPanel } from '../components/admin/GuestsPanel'
 import { ScreenPanel } from '../components/admin/ScreenPanel'
 import { EventPanel } from '../components/admin/EventPanel'
-import { IconBook, IconGrid, IconPeople, IconScreen, IconStats } from '../components/icons'
+import { RoscaPanel } from '../components/admin/RoscaPanel'
+import { IconBook, IconGrid, IconHunt, IconPeople, IconScreen, IconStats } from '../components/icons'
 
 type Tab = keyof typeof copy.admin.tabs
 
@@ -18,6 +19,7 @@ const TABS: { name: Tab; icon: ReactNode }[] = [
   { name: 'photos', icon: <IconGrid /> },
   { name: 'book', icon: <IconBook /> },
   { name: 'guests', icon: <IconPeople /> },
+  { name: 'rosca', icon: <IconHunt /> },
   { name: 'screen', icon: <IconScreen /> },
   { name: 'event', icon: <IconStats /> },
 ]
@@ -61,6 +63,7 @@ function Console({ session }: { session: Session }) {
         {tab === 'photos' && <PhotosPanel stats={stats} />}
         {tab === 'book' && <BookPanel names={names} stats={stats} />}
         {tab === 'guests' && <GuestsPanel guests={guests} />}
+        {tab === 'rosca' && <RoscaPanel names={names} challenges={challenges} />}
         {tab === 'screen' && (
           <ScreenPanel settings={settings} challenges={challenges} hostId={session.guestId} />
         )}
@@ -68,7 +71,7 @@ function Console({ session }: { session: Session }) {
       </main>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-airmail/15 bg-burgundy-soft"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-airmail/15 bg-burgundy-soft"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         {TABS.map(({ name, icon }) => (

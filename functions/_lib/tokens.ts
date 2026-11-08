@@ -78,6 +78,13 @@ export function codeMatches(given: string, expected: string): boolean {
   return diff === 0
 }
 
+/** The guest password is said out loud at the party, so it is compared the way
+ *  people type what they heard: "La Santina", "lasantina" and "la santína" are
+ *  one answer. The host code stays exact. */
+export function spokenForm(code: string): string {
+  return code.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/\s+/g, '').toLowerCase()
+}
+
 export function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,

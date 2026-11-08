@@ -243,3 +243,33 @@
     transition-duration: 1ms !important;
   }
 }
+
+/* Only the card goes to paper, with a hairline to cut along. */
+@media print {
+  @page {
+    margin: 10mm;
+  }
+
+  html,
+  body,
+  .poster-page {
+    background: white !important;
+    color-scheme: light;
+  }
+
+  .poster-page {
+    min-height: 0;
+    padding: 0;
+  }
+
+  .poster {
+    margin: 0;
+    outline: 0.2mm dashed #c6b49a;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .poster-print {
+    display: none;
+  }
+}

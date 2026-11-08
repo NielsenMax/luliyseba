@@ -5,7 +5,7 @@ import { updateSettings } from '../../lib/admin'
 import { forgetAllFaces } from '../../lib/faces'
 import { useJoinQr } from '../../lib/qr'
 import { IconButton } from './IconButton'
-import { IconFaces, IconQr, IconTrash, IconWrite } from '../icons'
+import { IconFaces, IconHunt, IconQr, IconTrash, IconWrite } from '../icons'
 import type { AlbumStats, Settings } from '../../lib/database.types'
 
 interface Props {
@@ -60,6 +60,16 @@ export function EventPanel({ stats, settings }: Props) {
                 <span className="postal-label text-[0.65rem] leading-tight">
                   {copy.admin.downloadQr}
                 </span>
+              </a>
+
+              <a
+                href={`/cartel${new URL(joinUrl).hash}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex min-w-[4.5rem] flex-col items-center gap-1 rounded-2xl border border-airmail/30 px-3 py-3 text-cream"
+              >
+                <IconHunt />
+                <span className="postal-label text-[0.65rem] leading-tight">{copy.admin.poster}</span>
               </a>
 
               <IconButton

@@ -32,6 +32,12 @@ export const event = {
     repeatGuard: 12,
   },
 
+  rosca: {
+    /** Places that win. Everyone after still gets a number, and a screen that
+     *  says they arrived late. */
+    winningPlaces: 30,
+  },
+
   upload: {
     /** Longest edge of the web copy. Keeps venue-wifi uploads near 1 MB. */
     maxEdgePx: 2048,

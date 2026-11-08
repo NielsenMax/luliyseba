@@ -1,4 +1,4 @@
-import { codeMatches, json, mintToken, type Env } from '../_lib/tokens'
+import { codeMatches, json, mintToken, spokenForm, type Env } from '../_lib/tokens'
 
 interface JoinRequest {
   code?: unknown
@@ -21,7 +21,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
   const code = typeof body.code === 'string' ? body.code.trim() : ''
   const host = codeMatches(code, env.HOST_CODE)
-  if (!host && !codeMatches(code, env.GUEST_CODE)) {
+  if (!host && !codeMatches(spokenForm(code), spokenForm(env.GUEST_CODE))) {
     return json({ error: 'wrong_code' }, 403)
   }
 

@@ -1,15 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { event } from '../../event.config'
 import { copy } from '../copy'
-import { join, leave, type Session } from '../lib/session'
+import { join, knownPassword, leave, type Session } from '../lib/session'
 import { supabase } from '../lib/supabase'
 import { Wordmark } from '../components/Wordmark'
 import { Stamp } from '../components/Stamp'
 import { PostmarkBackdrop } from '../components/PostmarkBackdrop'
-
-function codeFromUrl(): string {
-  return new URLSearchParams(location.hash.replace(/^#/, '')).get('c') ?? ''
-}
 
 interface Props {
   onJoined: (session: Session) => void
@@ -17,12 +13,11 @@ interface Props {
 }
 
 export function Join({ onJoined, hostOnly = false }: Props) {
-  const [code, setCode] = useState(codeFromUrl)
+  const [code, setCode] = useState(() => (hostOnly ? '' : knownPassword()))
+  const [askForCode, setAskForCode] = useState(() => hostOnly || code === '')
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  const codeCameFromQr = !hostOnly && codeFromUrl() !== ''
 
   async function submit(submitEvent: FormEvent) {
     submitEvent.preventDefault()
@@ -46,6 +41,7 @@ export function Join({ onJoined, hostOnly = false }: Props) {
     } catch (failure) {
       const reason = failure instanceof Error ? failure.message : 'wrong_code'
       setError(reason === 'offline' ? copy.join.offline : copy.join.wrongCode)
+      if (reason === 'wrong_code') setAskForCode(true)
       setBusy(false)
     }
   }
@@ -75,12 +71,12 @@ export function Join({ onJoined, hostOnly = false }: Props) {
       {!hostOnly && <p className="mt-3 text-center text-airmail">{copy.join.subheading}</p>}
 
       <form onSubmit={submit} className="mt-8 flex flex-col gap-3">
-        {!codeCameFromQr && (
+        {askForCode && (
           <input
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            placeholder={hostOnly ? copy.join.hostCodePlaceholder : copy.join.codePlaceholder}
-            aria-label={hostOnly ? copy.admin.codePrompt : copy.join.codeLabel}
+            placeholder={hostOnly ? copy.join.hostCodePlaceholder : copy.join.passwordPlaceholder}
+            aria-label={hostOnly ? copy.admin.codePrompt : copy.join.passwordLabel}
             autoCapitalize="none"
             autoComplete="off"
             required

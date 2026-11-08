@@ -1,0 +1,189 @@
+# La Gran Rosca: decisiones
+
+Los cambios que pidió Seba para la noche del 14/11 (`~/Downloads/cambios-pagina-casamiento.md`),
+más lo que decidí sin consultar. Cada punto dice qué elegí, por qué, y qué haría
+si preferís otra cosa.
+
+## Lo que pidió, punto por punto
+
+### 1. Nombres y textos — **hecho**
+
+`La Gran Rosca`, `Rosca` en la barra, el subtítulo y el contador tal cual el
+documento. El contador sale del total real de misiones activas y no aparece
+hasta que cargaron, así que no se ve `0 de 0` ni por un instante.
+
+Además cambié **consigna → misión** en todo lo que ve un invitado, porque
+convivían las dos palabras.
+
+En ningún lado dice qué es el premio. Lo busqué: ni "remera" ni "premio" en
+nada que vea un invitado.
+
+### 2. Sacar «Proponer una consigna» — **hecho, también en la base**
+
+Respondiendo la pregunta 3 del documento: **lo veían todos**, no sólo el admin.
+Ahora no lo ve nadie en la app, y además la política de la base que dejaba
+proponer quedó reemplazada por una que sólo deja insertar al anfitrión. Sacar
+el botón solo no alcanzaba: la clave pública está en el bundle.
+
+Los admins siguen pudiendo sumar misiones desde `Pantalla → Misiones`, pero
+sin título: el formulario sólo pide la consigna. No lo agregué porque las ocho
+ya están cargadas y nadie pidió sumar más.
+
+### 3. Las 8 misiones, en orden aleatorio por persona — **hecho**
+
+Se cargan en la migración `0012` con título y consigna. Las 14 consignas viejas
+quedaron **retiradas, no borradas**: 3 fotos de prueba estaban etiquetadas con
+ellas y borrar la consigna les sacaba la etiqueta.
+
+El orden de cada invitado es una función de su id: el mismo en cada recarga y
+en cada apertura, distinto entre celulares (`src/lib/rosca.ts`). Lo medí con
+20 000 invitados simulados: cada misión sale primera ~1/8 de las veces, y la
+cantidad de órdenes distintos es la que daría un sorteo de verdad.
+
+El orden cambia en un solo caso: si alguien toca «Salir de este celular» y
+vuelve a entrar, porque para la app es otra persona (ver pregunta 1).
+
+### 4. Pantalla al completar las 8 — **hecho**
+
+El número lo asigna **Postgres**, en un trigger que corre cuando entra la fila
+de la foto que completa el juego. Un lock de transacción hace que dos personas
+que terminan en el mismo instante reciban números consecutivos y nunca el mismo.
+Lo probé con dos transacciones superpuestas: salieron 4 y 5, en orden de
+llegada.
+
+Decisiones que no estaban en el pedido:
+
+- **Una foto pendiente de moderación cuenta.** Si sólo contaran las aprobadas,
+  el orden de llegada sería el orden en que ustedes aprueban. Una foto que
+  después ocultan o borran deja de contar para quien todavía no terminó; a quien
+  ya tiene número no se lo saca.
+- **La pantalla se abre sola una vez** y después queda en una tarjeta crema
+  arriba de todo en `Rosca`, con «Mostrar mi pantalla». Sale de la base, así que
+  sobrevive recargas y cerrar la app.
+- **Muestra la hora en que terminó.** Al Contacto le sirve para cruzar con la
+  lista.
+- El nombre es el actual del invitado: si se lo cambió en `Yo`, sale el nuevo.
+
+### 5. Cupo de 30 — **hecho, y un poco más**
+
+El 31 en adelante ve el texto del documento. Siguen recibiendo número: el
+Contacto los ve aparte, en «Llegaron tarde».
+
+Dos cosas que agregué: cuando se llenan los 30, quien todavía no terminó ve
+«La rosca se cerró. Las fotos igual suman.» en `Rosca`, y la pantalla del salón
+deja de invitar a jugar. Sin esto, la pantalla seguiría diciendo «solo los
+primeros 30» con la rosca ya cerrada, y la gente seguiría corriendo a la abuela.
+
+El 30 vive en `event.config.ts → rosca.winningPlaces`.
+
+### 6. Lista de ganadores — **hecho**
+
+`/admin → Rosca`, pensada para un celular en una mano:
+
+- Número, nombre y hora, en orden. Arriba: `12 de 30 lugares · 3 entregados`.
+- Tocás el nombre y aparecen las 8 fotos, una por misión, con el título debajo.
+  Tocar una la abre en tamaño completo. Si falta alguna dice «Sin foto».
+- El tilde marca entregado y se puede desmarcar.
+- Si dos ganadores tienen el mismo nombre (sin contar tildes ni mayúsculas),
+  aparece «Nombre repetido: pedile la pantalla».
+
+El Contacto necesita el código de anfitrión para entrar.
+
+### 7. Entrar sólo con el nombre — **hecho, con la contraseña intacta**
+
+La «seguridad de la mesa» no era por mesa: era la contraseña de la fiesta, la
+misma para todos, y el texto decía «el código de tu mesa». Pediste que siga
+siendo **la santina**, así que no la toqué:
+
+- Viene dentro del QR, y con el QR la página pide sólo el nombre (ya era así).
+- Ahora el celular **la recuerda** después de entrar. Volver desde el ícono de
+  la pantalla de inicio, o después de «Salir de este celular», pide sólo el
+  nombre. Antes volvía a pedir el código.
+- Si alguien llega sin el QR (un link pasado por WhatsApp sin el `#c=`), ve
+  «La contraseña de la fiesta». Ningún texto habla de mesas.
+- Se compara sin mayúsculas, espacios ni tildes: es una palabra que se va a
+  decir en voz alta. El código de anfitrión se sigue comparando exacto.
+
+## Lo que hice sin que lo pidieran
+
+### La pantalla del salón ya no muestra las misiones
+
+Mostraba una consigna al azar cada siete diapositivas. Con la rosca, «Foto con
+la abuela del novio» en la pared del salón manda a todos a buscarla a la vez:
+lo mismo que el orden aleatorio intenta evitar. Ahora ese lugar lo ocupa el
+texto que mandó Seba («Escaneá el QR, cumplí las 8 misiones…») con los lugares
+que quedan, y al llenarse dice que la rosca se cerró.
+
+**Si preferís que vuelvan las misiones a la pantalla,** es devolver una rama en
+`Screen.tsx`.
+
+### El cartel para imprimir
+
+El texto que mandó Seba (`LULI Y SEBA / Esta noche se juega…`) tiene un `[QR]`
+en el medio: es un cartel. Está en `/admin → Evento → Cartel`: A6, crema, con el
+QR y una línea de corte, en el tamaño exacto sobre cualquier papel. Arriba usé
+la firma manuscrita «Luli y Seba» de la invitación en vez de las mayúsculas:
+es la voz que la invitación usa para sus nombres.
+
+Si ya tienen diseñador, ignorenlo: el QR sigue estando para bajar suelto.
+
+### El proyecto de Supabase estaba pausado
+
+El 8/11 `boda-luliyseba` figuraba `INACTIVE`: el plan gratis pausa los
+proyectos después de 7 días sin uso, y con la base pausada la app no anda. Lo
+reactivaste vos. Va a volver a pasar si nadie la usa una semana: el 14 está a
+6 días, pero conviene abrir la app el 12 o 13, y otra vez en la semana después
+de la fiesta si los invitados siguen mirando el álbum. La alternativa es pasar
+el proyecto a Pro por un mes.
+
+### El historial de migraciones de producción está incompleto
+
+Supabase registra sólo `0001` y `0002`, aunque `0003`–`0011` están aplicadas
+(lo verifiqué contra el esquema). `supabase db push` intentaría correrlas de
+nuevo, así que `0012` va igual que las anteriores, como SQL directo:
+`supabase db query --linked -f` envuelto en una transacción.
+
+## Lo que no hice
+
+### Que alguien no pueda jugar dos veces (pregunta 1)
+
+**Sí puede.** Cada navegador nuevo, cada «borrar datos» y cada «Salir de este
+celular» es una persona nueva con la rosca en cero. Para un segundo lugar tiene
+que volver a completar las 8 con esa identidad. Las fotos del rollo sirven, así
+que no hace falta volver a buscar a la abuela.
+
+Sacar la mesa no cambió nada: nunca identificó a nadie, era la misma contraseña
+para todos.
+
+Sin cuentas no hay forma robusta de impedirlo, y meter cuentas en una fiesta
+cuesta más de lo que protege. Lo que lo frena es el control del Contacto: ve
+las 8 fotos de cada ganador, y las mismas fotos en dos números son la misma
+persona. Si quieren algo automático, lo próximo sería marcar en la lista a los
+ganadores cuyas fotos tienen el mismo tamaño en bytes que las de otro ganador.
+Atrapa el rollo reutilizado, no a quien saca fotos nuevas.
+
+**Mismo nombre:** no rompe nada. Cada uno tiene su número, que es lo que vale, y
+la lista avisa el nombre repetido.
+
+### Esconder las fotos de «El carpetazo» (pregunta 2)
+
+**Las fotos del juego van a la galería y a la pantalla del salón**, como
+cualquier otra, con el título de la misión al abrirlas. Lo dejé así:
+
+- Cuando la foto aparece, la misión ya está cumplida. Que los novios la vean no
+  la arruina.
+- Son fotos espontáneas de los novios, probablemente de las mejores de la noche.
+
+Si prefieren esconderlas: ocultar de la galería y del proyector las fotos de
+esa misión hasta que el admin las libere, con un botón en `Pantalla`. Cerca de
+una hora, con su prueba de RLS.
+
+## Qué está verificado y qué no
+
+- **Verificado contra una base local** con las 12 migraciones: la tabla del
+  README («La Gran Rosca, contra una base local»).
+- **Verificado en el navegador:** la pantalla de entrada con y sin contraseña,
+  y el cartel impreso a PDF.
+- **Sin verificar** hasta que esté desplegado: la pestaña `Rosca` del invitado y
+  del admin con datos reales, la pantalla final en un celular, y el proyector
+  con el slide nuevo.

@@ -158,7 +158,9 @@ export function PhotoViewer({
         >
           <div className="min-w-0 flex-1">
             {consigna && (
-              <p className="postal-label text-[0.55rem] text-kraft">{consigna.prompt}</p>
+              <p className="postal-label text-[0.55rem] text-kraft">
+                {consigna.title ?? consigna.prompt}
+              </p>
             )}
             <p className="mt-1 text-airmail">{copy.gallery.by(names.get(current.guest_id) ?? '')}</p>
             {current.caption && (

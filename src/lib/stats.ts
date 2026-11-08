@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import type { AlbumStats } from './database.types'
 
@@ -55,8 +55,11 @@ export interface ChallengeProgress {
   mine: number
 }
 
-export function useChallengeProgress(): Map<string, ChallengeProgress> {
+/** `reload` exists for the photo that just finished uploading: the guest is
+ *  watching for that mission to tick, and the poll could be twenty seconds off. */
+export function useChallengeProgress() {
   const [progress, setProgress] = useState(new Map<string, ChallengeProgress>())
+  const [epoch, setEpoch] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -76,7 +79,7 @@ export function useChallengeProgress(): Map<string, ChallengeProgress> {
       active = false
       window.clearInterval(poll)
     }
-  }, [])
+  }, [epoch])
 
-  return progress
+  return { progress, reload: useCallback(() => setEpoch((n) => n + 1), []) }
 }

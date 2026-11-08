@@ -113,10 +113,13 @@ export function ScreenPanel({ settings, challenges, hostId }: Props) {
                   challenge.status === 'active' ? 'text-cream' : 'text-cream/50'
                 }`}
               >
-                {challenge.prompt}
+                {challenge.title && <span className="block">{challenge.title}</span>}
+                <span className={challenge.title ? 'block text-sm text-airmail' : undefined}>
+                  {challenge.prompt}
+                </span>
                 {challenge.status === 'suggested' && (
                   <span className="postal-label ml-2 text-[0.55rem] text-kraft">
-                    {copy.hunt.suggested}
+                    {copy.admin.suggested}
                   </span>
                 )}
               </span>

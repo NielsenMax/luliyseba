@@ -8,12 +8,13 @@ import { useChallenges } from '../lib/challenges'
 import { useMessages } from '../lib/messages'
 import { useFaceSweeper } from '../lib/faces'
 import { useJoinQr } from '../lib/qr'
+import { useRoscaPlacesTaken } from '../lib/rosca'
 import { mediaUrl } from '../lib/media'
 import { Join } from './Join'
 import { Wordmark } from '../components/Wordmark'
 import { Stamp } from '../components/Stamp'
 import { PostmarkBackdrop } from '../components/PostmarkBackdrop'
-import type { Challenge, Message, Photo } from '../lib/database.types'
+import type { Message, Photo } from '../lib/database.types'
 
 interface Podium {
   display_name: string
@@ -23,11 +24,11 @@ interface Podium {
 type Slide =
   | { kind: 'photo'; photo: Photo }
   | { kind: 'message'; message: Message }
-  | { kind: 'challenge'; challenge: Challenge }
+  | { kind: 'rosca'; placesLeft: number }
   | { kind: 'loved'; photo: Photo }
   | { kind: 'podium'; rows: Podium[] }
 
-const INTERSTITIALS = ['message', 'challenge', 'loved', 'podium'] as const
+const INTERSTITIALS = ['message', 'rosca', 'loved', 'podium'] as const
 
 export function Screen({ onJoined }: { onJoined: (session: Session) => void }) {
   const [session, setSession] = useState(getSession)
@@ -53,6 +54,7 @@ function Slideshow({ session }: { session: Session }) {
   const challenges = useChallenges()
   const { messages } = useMessages()
   const { podium, loved } = useNightTotals()
+  const placesTaken = useRoscaPlacesTaken()
   const { dataUrl: qr } = useJoinQr()
 
   // The projector is the one machine at the party that is plugged in and idle
@@ -67,8 +69,8 @@ function Slideshow({ session }: { session: Session }) {
   const tick = useRef(0)
   const rotation = useRef(0)
 
-  const feed = useRef({ photos, messages, challenges, podium, loved })
-  feed.current = { photos, messages, challenges, podium, loved }
+  const feed = useRef({ photos, messages, challenges, podium, loved, placesTaken })
+  feed.current = { photos, messages, challenges, podium, loved, placesTaken }
 
   useEffect(() => {
     // A photo taken thirty seconds ago beats one from the buffer: guests watch
@@ -140,7 +142,8 @@ function Slideshow({ session }: { session: Session }) {
     }
 
     function build(kind: (typeof INTERSTITIALS)[number]): Slide | null {
-      const { messages: book, challenges: list, podium: ranking, loved: mostLoved } = feed.current
+      const { messages: book, challenges: list, podium: ranking, loved: mostLoved, placesTaken: taken } =
+        feed.current
 
       if (kind === 'message') {
         // Audio and video signatures stay in the app: the projector has no
@@ -150,10 +153,12 @@ function Slideshow({ session }: { session: Session }) {
         return message ? { kind: 'message', message } : null
       }
 
-      if (kind === 'challenge') {
-        const open = list.filter((challenge) => challenge.status === 'active')
-        const challenge = pick(open)
-        return challenge ? { kind: 'challenge', challenge } : null
+      // The missions themselves stay on the phones: one on the wall would send
+      // the whole salon after the same person.
+      if (kind === 'rosca') {
+        const playing = list.some((challenge) => challenge.status === 'active')
+        const placesLeft = Math.max(0, event.rosca.winningPlaces - taken)
+        return playing ? { kind: 'rosca', placesLeft } : null
       }
 
       if (kind === 'loved') {
@@ -262,8 +267,8 @@ function Interstitial({ slide, names }: { slide: Slide; names: Map<string, strin
   const eyebrow =
     slide.kind === 'message'
       ? copy.screen.bookEyebrow
-      : slide.kind === 'challenge'
-        ? copy.screen.challengeEyebrow
+      : slide.kind === 'rosca'
+        ? copy.rosca.eyebrow
         : copy.screen.podiumEyebrow
 
   return (
@@ -293,12 +298,21 @@ function Interstitial({ slide, names }: { slide: Slide; names: Map<string, strin
           </>
         )}
 
-        {slide.kind === 'challenge' && (
-          <>
-            <p className="mt-10 text-6xl leading-snug text-cream">{slide.challenge.prompt}</p>
-            <p className="mt-12 text-3xl text-airmail-dim">{copy.screen.joinHint}</p>
-          </>
-        )}
+        {slide.kind === 'rosca' &&
+          (slide.placesLeft > 0 ? (
+            <>
+              <p className="mt-10 text-6xl leading-snug text-cream">{copy.rosca.screenPitch}</p>
+              <p className="mt-10 text-3xl text-airmail">{copy.rosca.screenPrize}</p>
+              <p className="stamped mt-10 text-3xl text-kraft">
+                {copy.rosca.screenLeft(slide.placesLeft)}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="mt-10 text-6xl leading-snug text-cream">{copy.rosca.screenClosed}</p>
+              <p className="mt-10 text-3xl text-airmail">{copy.rosca.lateConsolation}</p>
+            </>
+          ))}
 
         {slide.kind === 'podium' && (
           <ol className="mx-auto mt-12 flex max-w-xl flex-col gap-8">

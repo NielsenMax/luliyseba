@@ -1,9 +1,12 @@
 import type { ReactNode, RefObject } from 'react'
 import { copy } from '../../copy'
 import type { QueueState } from '../../lib/upload-queue'
-import { IconBook, IconGrid, IconHunt, IconUser } from '../icons'
+import { IconBook, IconClose, IconGrid, IconHunt, IconLibrary, IconUser } from '../icons'
 
 export type Tab = keyof typeof copy.tabs
+
+/** The roll's photos are already in the phone's gallery; the camera's are not. */
+export type PhotoSource = 'camera' | 'roll'
 
 const TABS: { name: Tab; icon: ReactNode }[] = [
   { name: 'feed', icon: <IconGrid /> },
@@ -18,9 +21,12 @@ interface Props {
   onShoot: () => void
   queue: QueueState
   unreadable: number
+  unsaved: number
+  onKeep: () => void
+  onForgetUnsaved: () => void
   cameraInput: RefObject<HTMLInputElement | null>
   rollInput: RefObject<HTMLInputElement | null>
-  onFiles: (files: File[]) => void
+  onFiles: (files: File[], source: PhotoSource) => void
 }
 
 /**
@@ -45,6 +51,9 @@ export function GuestBar({
   onShoot,
   queue,
   unreadable,
+  unsaved,
+  onKeep,
+  onForgetUnsaved,
   cameraInput,
   rollInput,
   onFiles,
@@ -67,6 +76,25 @@ export function GuestBar({
         className="bg-burgundy px-1 pt-1"
         style={{ paddingBottom: 'calc(0.6rem + env(safe-area-inset-bottom))' }}
       >
+        {unsaved > 0 && (
+          <div className="flex items-center justify-center gap-1 pb-2">
+            <button
+              onClick={onKeep}
+              className="flex items-center gap-2 rounded-full bg-cream py-2 pl-3 pr-4 text-sm text-burgundy"
+            >
+              <IconLibrary className="size-4" />
+              {copy.upload.keep(unsaved)}
+            </button>
+            <button
+              onClick={onForgetUnsaved}
+              aria-label={copy.upload.keepForget}
+              className="grid size-9 place-items-center text-airmail-dim"
+            >
+              <IconClose className="size-4" />
+            </button>
+          </div>
+        )}
+
         {note && (
           <p aria-live="polite" className="pb-1 text-center text-xs text-airmail-dim">
             {note}
@@ -96,7 +124,7 @@ export function GuestBar({
         accept="image/*"
         capture="environment"
         hidden
-        onChange={(picked) => take(picked.target, onFiles)}
+        onChange={(picked) => take(picked.target, (files) => onFiles(files, 'camera'))}
       />
       <input
         ref={rollInput}
@@ -104,7 +132,7 @@ export function GuestBar({
         accept="image/*,video/*"
         multiple
         hidden
-        onChange={(picked) => take(picked.target, onFiles)}
+        onChange={(picked) => take(picked.target, (files) => onFiles(files, 'roll'))}
       />
     </nav>
   )

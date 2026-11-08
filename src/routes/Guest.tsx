@@ -7,7 +7,8 @@ import { useMessages } from '../lib/messages'
 import { enqueuePhotos, subscribeToQueue, type QueueState } from '../lib/upload-queue'
 import { Flash, useFlash } from '../components/Flash'
 import { PhotoViewer } from '../components/PhotoViewer'
-import { GuestBar, type Tab } from '../components/guest/GuestBar'
+import { GuestBar, type PhotoSource, type Tab } from '../components/guest/GuestBar'
+import { keepCopies } from '../lib/keep-copy'
 import { Feed } from '../components/guest/Feed'
 import { Hunt } from '../components/guest/Hunt'
 import { Book } from '../components/guest/Book'
@@ -25,6 +26,9 @@ export function Guest({ session, onLeave }: Props) {
   const [viewing, setViewing] = useState<{ list: Photo[]; index: number } | null>(null)
   const [queue, setQueue] = useState<QueueState>({ pending: 0, stalled: false, failed: 0, broken: false })
   const [unreadable, setUnreadable] = useState(0)
+  // Held until the guest saves them, whatever the upload does: when the queue
+  // cannot store a photo, this is the only copy left.
+  const [unsaved, setUnsaved] = useState<File[]>([])
   const [flashing, fireFlash] = useFlash()
 
   const { photos, loading, more, exhausted } = useLivePhotos({ moment })
@@ -60,12 +64,20 @@ export function Guest({ session, onLeave }: Props) {
     rollInput.current?.click()
   }
 
-  async function accept(files: File[]) {
+  async function keep() {
+    const batch = unsaved
+    if (await keepCopies(batch)) {
+      setUnsaved((current) => current.filter((file) => !batch.includes(file)))
+    }
+  }
+
+  async function accept(files: File[], source: PhotoSource) {
     // Read before the early return: a guest who opens the camera for a consigna
     // and backs out would otherwise stamp it on whatever they upload next.
     const challengeId = shootingFor.current
     shootingFor.current = null
     if (!files.length) return
+    if (source === 'camera') setUnsaved((current) => [...current, ...files])
     fireFlash()
     setUnreadable(await enqueuePhotos(files, challengeId))
   }
@@ -140,7 +152,10 @@ export function Guest({ session, onLeave }: Props) {
         unreadable={unreadable}
         cameraInput={cameraInput}
         rollInput={rollInput}
-        onFiles={(files) => void accept(files)}
+        unsaved={unsaved.length}
+        onKeep={() => void keep()}
+        onForgetUnsaved={() => setUnsaved([])}
+        onFiles={(files, source) => void accept(files, source)}
       />
     </div>
   )

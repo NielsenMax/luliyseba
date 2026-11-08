@@ -143,6 +143,39 @@ Supabase registra sólo `0001` y `0002`, aunque `0003`–`0011` están aplicadas
 nuevo, así que `0012` va igual que las anteriores, como SQL directo:
 `supabase db query --linked -f` envuelto en una transacción.
 
+### Copia en la galería de las fotos sacadas con la app
+
+Pediste que las fotos queden sí o sí en la galería, por si se pierden subiendo
+con mala señal. Dos aclaraciones antes de lo que hice:
+
+- **Con mala señal no se pierden.** Cada foto queda en la cola del celular
+  (IndexedDB) apenas se saca, y sólo sale de ahí cuando terminó de subir. Lo
+  probé: cuatro fotos con todas las subidas fallando, las cuatro seguían en la
+  cola.
+- **Guardarla sola en la galería no se puede en iPhone.** Ninguna página web
+  puede escribir en Fotos; sólo el menú de compartir, con un toque del invitado.
+
+Lo que hice:
+
+1. Cada foto sacada con la cámara de la app se suma a un botón «Guardar en tu
+   galería» arriba de la barra («Guardar 3…» si se juntan). En iPhone abre el
+   menú de compartir, donde «Guardar imagen» las manda a Fotos; en Android las
+   descarga y aparecen en la galería, en Descargas. La × lo descarta. Las del
+   rollo no lo suman: ya están en la galería.
+2. Ese botón guarda la foto aunque la cola no haya podido guardarla, que era el
+   único caso en que una foto se perdía. El aviso de ese error ahora dice que
+   guarden las fotos antes de reabrir.
+3. La app le pide al navegador que no borre la cola cuando falta espacio. Cada
+   navegador decide si lo concede; Chrome en una Mac, en local, no lo concedió.
+
+Lo que sigue sin cubrir: si el iPhone recarga la página mientras la cámara está
+abierta (pasa con poca memoria), la foto nunca llega a la app. Ahí sólo sirve
+sacar con la cámara del celular y subir desde «Rollo».
+
+**Sin probar en teléfonos.** Probé el botón, el contador, el rollo, la × y la
+descarga en Chrome de escritorio. El menú de compartir de iPhone y la descarga
+en Android hay que probarlos en un celular.
+
 ## Lo que no hice
 
 ### Que alguien no pueda jugar dos veces (pregunta 1)

@@ -64,7 +64,9 @@ export const copy = {
         : `${n} no pudieron subir. Reintentamos cuando vuelvas a abrir.`,
     unreadable: (n: number) =>
       n === 1 ? 'No pudimos leer ese archivo.' : `No pudimos leer ${n} archivos.`,
-    noQueue: 'No pudimos preparar la subida. Cerrá y volvé a abrir la app.',
+    noQueue: 'No pudimos preparar la subida. Guardá tus fotos en la galería y volvé a abrir la app.',
+    keep: (n: number) => (n === 1 ? 'Guardar en tu galería' : `Guardar ${n} en tu galería`),
+    keepForget: 'No guardar en la galería',
   },
 
   hunt: {

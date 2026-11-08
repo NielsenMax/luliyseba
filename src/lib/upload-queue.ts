@@ -336,6 +336,14 @@ function scheduleRetry(attempts: number): void {
   }, delay)
 }
 
+/** Without this the browser may clear IndexedDB when the phone runs short of
+ *  space, and a photo waiting there may be the only copy. Browsers grant it by
+ *  their own rules; a refusal changes nothing. */
+async function keepQueueThroughStoragePressure(): Promise<void> {
+  const persisted = await navigator.storage?.persist?.()
+  if (persisted === false) console.info('[luliyseba] el navegador no garantizó el almacenamiento de la cola')
+}
+
 /**
  * Opening the app is the guest's own retry: the venue wifi that refused a photo
  * an hour ago is not the wifi it is on now, so everything set aside goes back
@@ -343,6 +351,7 @@ function scheduleRetry(attempts: number): void {
  */
 export function startQueue(): void {
   window.addEventListener('online', () => void pump())
+  void keepQueueThroughStoragePressure()
 
   void (async () => {
     try {

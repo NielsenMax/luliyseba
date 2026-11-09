@@ -118,10 +118,30 @@ Para probar los endpoints en local, poné los mismos valores en `.dev.vars`
 
 ### 6. Deploy
 
+Cada push a `main` despliega a producción solo
+(`.github/workflows/deploy.yml`). El proyecto de Pages es de subida directa, no
+está conectado a git: el workflow arma el sitio y lo sube con wrangler, igual
+que a mano. Necesita, en el repo de GitHub:
+
+| Nombre | Tipo | Qué es |
+|---|---|---|
+| `CLOUDFLARE_API_TOKEN` | secret | token con permiso *Account → Cloudflare Pages → Edit* |
+| `CLOUDFLARE_ACCOUNT_ID` | variable | la cuenta de Cloudflare |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | variable | los mismos valores que `.env`; van dentro del sitio, no son secretos |
+
+Si falta alguna de las dos de Supabase, el build falla en vez de publicar una
+página que no llega a la base. Los secretos de las functions (`GUEST_CODE`,
+`HOST_CODE`, la clave de firma) viven en Cloudflare y el deploy no los toca.
+
+A mano, desde cualquier rama:
+
 ```bash
 npm run build
-wrangler pages deploy dist
+wrangler pages deploy dist --project-name luliyseba --branch main
 ```
+
+Sin `--branch main`, desde otra rama queda como preview y no llega a
+`luliyseba.fernet.cc`.
 
 ## Verificación en producción
 

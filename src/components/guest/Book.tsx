@@ -6,7 +6,7 @@ import { signGuestbook, takeOwnMessageDown } from '../../lib/messages'
 import { enqueueNote } from '../../lib/upload-queue'
 import type { Message } from '../../lib/database.types'
 import { Sheet } from '../Sheet'
-import { IconMic, IconTrash, IconVideo, IconWrite } from '../icons'
+import { IconMic, IconTrash, IconWrite } from '../icons'
 import { Empty } from './Feed'
 
 const VOICE_FORMATS = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']
@@ -21,7 +21,6 @@ export function Book({ messages, names, guestId }: Props) {
   const [writing, setWriting] = useState(false)
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
-  const videoInput = useRef<HTMLInputElement>(null)
   const { recording, elapsed, error, start, stop } = useVoiceNote()
 
   async function sign() {
@@ -43,7 +42,7 @@ export function Book({ messages, names, guestId }: Props) {
 
       <p className="px-4 pb-4 text-sm text-airmail-dim">{copy.book.intro}</p>
 
-      <div className="grid grid-cols-3 gap-2 px-4">
+      <div className="grid grid-cols-2 gap-2 px-4">
         <Action icon={<IconWrite />} label={copy.book.write} onClick={() => setWriting(true)} />
 
         <button
@@ -61,12 +60,6 @@ export function Book({ messages, names, guestId }: Props) {
             {recording ? copy.book.duration(elapsed) : copy.book.record}
           </span>
         </button>
-
-        <Action
-          icon={<IconVideo />}
-          label={copy.book.video}
-          onClick={() => videoInput.current?.click()}
-        />
       </div>
 
       <p className="px-4 pt-2 text-center text-xs text-airmail-dim">
@@ -122,18 +115,6 @@ export function Book({ messages, names, guestId }: Props) {
           ))}
         </ul>
       )}
-
-      <input
-        ref={videoInput}
-        type="file"
-        accept="video/*"
-        capture="user"
-        hidden
-        onChange={(picked) => {
-          const file = picked.target.files?.[0]
-          if (file) void enqueueNote(file, file.type, null, 'video')
-        }}
-      />
 
       {writing && (
         <Sheet title={copy.book.title} onClose={() => setWriting(false)}>

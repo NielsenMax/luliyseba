@@ -238,6 +238,18 @@ Comentaste que en Fotos no se entendía cómo subir fotos de la galería. Era un
 Probado con capturas a 360, 375 y 390 px contra datos de prueba. En un celular de
 verdad no lo probé.
 
+### El libro ya no acepta videos
+
+Pediste sacar la opción de subir videos al libro de firmas. Quedan **Escribir** y
+**Grabar** (audio), uno al lado del otro.
+
+- Los mensajes de video que ya existan se siguen viendo en el libro y en el
+  panel, para que no aparezca una firma vacía con un nombre solo.
+- Si alguien tenía un video esperando para subir en el teléfono, termina de
+  subir.
+- La base de datos todavía acepta mensajes de video. Sacar eso pedía una
+  migración, y la app ya no tiene forma de mandarlos.
+
 ## Lo que no hice
 
 ### Que alguien no pueda jugar dos veces (pregunta 1)

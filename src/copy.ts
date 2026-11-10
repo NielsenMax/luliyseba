@@ -122,7 +122,6 @@ export const copy = {
     record: 'Grabar',
     recordHold: 'Mantené apretado para grabar',
     recording: 'Grabando…',
-    video: 'Video',
     writePlaceholder: 'Lo que les quieras decir',
     send: 'Firmar',
     sending: 'Firmando…',

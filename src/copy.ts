@@ -53,8 +53,8 @@ export const copy = {
 
   upload: {
     capture: 'Sacar foto',
-    pick: 'Rollo',
-    pickHint: 'Subir fotos que ya tenés',
+    pick: 'Galería',
+    fromGallery: 'Subir de tu galería',
     queued: (n: number) => (n === 1 ? 'Subiendo 1' : `Subiendo ${n}`),
     waitingForSignal: 'Sin señal. Las guardamos y suben solas cuando vuelva.',
     done: '¡Listo! Ya está en la pantalla.',

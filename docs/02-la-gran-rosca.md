@@ -211,11 +211,32 @@ Lo que hice:
 
 Lo que sigue sin cubrir: si el iPhone recarga la página mientras la cámara está
 abierta (pasa con poca memoria), la foto nunca llega a la app. Ahí sólo sirve
-sacar con la cámara del celular y subir desde «Rollo».
+sacar con la cámara del celular y subir desde «Subir de tu galería».
 
 **Sin probar en teléfonos.** Probé el botón, el contador, el rollo, la × y la
 descarga en Chrome de escritorio. El menú de compartir de iPhone y la descarga
 en Android hay que probarlos en un celular.
+
+### Subir de la galería, con nombre
+
+Comentaste que en Fotos no se entendía cómo subir fotos de la galería. Era un
+ícono solo, arriba a la derecha, al lado de «14 fotos».
+
+- **Ahora es un botón con texto: «Subir de tu galería».** Está en el encabezado,
+  que queda fijo al bajar, así que siempre está a mano.
+- **Saqué el contador de fotos del encabezado.** Con el contador al lado, a
+  360 px (el ancho de muchos Android) no entraba en una línea: el nombre de los
+  novios, el contador y el botón se partían en dos renglones. El contador además
+  contaba sólo las fotos cargadas en el teléfono, con un «+» cuando había más.
+  Los novios siguen viendo el total por invitado en el panel.
+- **En la Rosca, «Rollo» pasó a llamarse «Galería».** Así es la misma palabra en
+  toda la app: «Subir de tu galería», «Guardar en tu galería». Como «Galería»
+  ocupa más, en celulares de menos de unos 390 px los dos botones de la misión se
+  apilan, cada uno de ancho completo, en vez de partir «Sacar la foto» en dos
+  renglones. En 375×667 «Dejar para después» sigue entrando sin hacer scroll.
+
+Probado con capturas a 360, 375 y 390 px contra datos de prueba. En un celular de
+verdad no lo probé.
 
 ## Lo que no hice
 

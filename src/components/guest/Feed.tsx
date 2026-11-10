@@ -47,15 +47,13 @@ export function Feed({
         <div className="flex items-center justify-between gap-4">
           <Wordmark className="text-xl text-cream" />
 
-          <div className="flex items-center gap-3">
-            <p className="stamped text-xs text-airmail">
-              {copy.gallery.count(photos.length)}
-              {!exhausted && '+'}
-            </p>
-            <button onClick={onPick} aria-label={copy.upload.pickHint} className="p-1 text-airmail">
-              <IconLibrary className="size-6" />
-            </button>
-          </div>
+          <button
+            onClick={onPick}
+            className="flex shrink-0 items-center gap-2 rounded-full border border-airmail/50 py-2 pl-3 pr-3.5 text-sm text-airmail"
+          >
+            <IconLibrary className="size-[1.1rem]" />
+            {copy.upload.fromGallery}
+          </button>
         </div>
 
         {usingMoments && (

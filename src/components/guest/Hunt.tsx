@@ -174,17 +174,19 @@ function CurrentMission({ mission, behind, onShoot, onPick, onSkip }: CurrentMis
         {mission.title && <h2 className="text-[1.9rem] leading-tight">{mission.title}</h2>}
         <p className={mission.title ? 'mt-2 text-burgundy/75' : 'text-xl'}>{mission.prompt}</p>
 
-        <div className="mt-7 flex gap-2">
+        {/* On a narrow phone the two stack, each the full width, rather than
+            breaking "Sacar la foto" over two lines. */}
+        <div className="mt-7 flex flex-wrap gap-2">
           <button
             onClick={onShoot}
-            className="flex flex-1 items-center justify-center gap-2 rounded-full bg-burgundy px-4 py-3.5 text-cream"
+            className="flex flex-[2_1_auto] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-burgundy px-4 py-3.5 text-cream"
           >
             <IconCamera className="size-5" />
             {copy.hunt.shoot}
           </button>
           <button
             onClick={onPick}
-            className="flex shrink-0 items-center gap-2 rounded-full border border-burgundy/40 px-4 py-3.5"
+            className="flex flex-[1_1_auto] items-center justify-center gap-2 whitespace-nowrap rounded-full border border-burgundy/40 px-4 py-3.5"
           >
             <IconLibrary className="size-5" />
             {copy.upload.pick}

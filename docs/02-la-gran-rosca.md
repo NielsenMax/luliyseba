@@ -48,10 +48,17 @@ vuelve a entrar, porque para la app es otra persona (ver pregunta 1).
 El documento pedía las 8 juntas en una lista; después pidieron mostrar **una
 por vez**, en ese mismo orden al azar. Cómo quedó:
 
-- Se ve una sola misión, grande, con «Sacar la foto» y el rollo. Abajo, la
-  lista de las ya cumplidas.
-- **«Otra misión»** pasa a la siguiente pendiente y vuelve a la salteada cuando
-  da la vuelta. Sin ese botón, quien no encuentra a la abuela queda trabado
+- La misión llega como un **sobre de correo aéreo**: papel crema con el borde
+  de rayas «par avion» en el bordó y el azul de la invitación. Adentro, el
+  título, la consigna, «Sacar la foto» y el rollo. Detrás asoman uno o dos
+  sobres más mientras queden misiones: se ve que hay una pila. El mismo sobre
+  muestra «Ya sacaste todas» mientras suben las últimas fotos, y «Rosca
+  completada · n.º 12» con «Mostrar mi pantalla» al terminar. Abajo, la lista
+  de las cumplidas.
+- **«Dejar para después»**, un botón de ancho completo debajo de la pila, pasa
+  a la siguiente pendiente y vuelve a la salteada cuando da la vuelta. La
+  primera versión decía «Otra misión →» en texto suelto y no se entendía que
+  era un botón ni qué hacía. Sin ese botón, quien no encuentra a la abuela queda trabado
   toda la noche. La cantidad de saltos se guarda en el celular
   (`luliyseba.rosca-skips.<id>`), así que recargar no cambia la misión que
   estaba en pantalla.

@@ -203,6 +203,41 @@
   padding: 0.1rem 0.4rem;
 }
 
+/* A Rosca mission arrives as airmail: cream paper inside the par avion edge,
+   striped in the invitation's burgundy and airmail blue. The cream rim keeps the
+   burgundy stripes from running into the page. */
+.airmail {
+  border: 7px solid transparent;
+  border-radius: 4px;
+  background:
+    linear-gradient(var(--color-cream), var(--color-cream)) padding-box,
+    repeating-linear-gradient(
+        -45deg,
+        var(--color-burgundy) 0 11px,
+        var(--color-cream) 11px 16px,
+        var(--color-airmail-dim) 16px 27px,
+        var(--color-cream) 27px 32px
+      )
+      border-box;
+  box-shadow: 0 0 0 3px var(--color-cream);
+}
+
+/* The next envelope is dealt off the top of the pile. */
+@keyframes deal {
+  from {
+    transform: translateY(14px) scale(0.96);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.deal {
+  animation: deal 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
 /* Everything that asks the guest for words arrives from the bottom edge, where
    their thumb already is. */
 @keyframes rise {
@@ -231,7 +266,8 @@
     border-color: var(--color-airmail);
     opacity: 0.5;
   }
-  .sheet {
+  .sheet,
+  .deal {
     animation-duration: 1ms;
   }
   .recording {

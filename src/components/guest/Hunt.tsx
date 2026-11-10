@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { event } from '../../../event.config'
 import { copy } from '../../copy'
 import { useChallengeProgress, type ChallengeProgress } from '../../lib/stats'
@@ -90,19 +90,20 @@ export function Hunt({
       {closed && <p className="px-4 pb-4 text-sm text-kraft">{copy.hunt.closed}</p>}
 
       {finish && (
-        <div className="px-4 pb-4">
+        <Envelope>
+          <h2 className="text-[1.9rem] leading-tight">
+            {isWinningPlace(finish.place) ? copy.hunt.finishedTitle : copy.hunt.lateCard}
+          </h2>
+          {isWinningPlace(finish.place) && (
+            <p className="stamped mt-1 text-4xl">{copy.rosca.place(finish.place)}</p>
+          )}
           <button
             onClick={() => setShowingFinish(true)}
-            className="flex w-full items-center justify-between gap-3 rounded-2xl bg-cream px-4 py-4 text-left text-burgundy"
+            className="mt-6 w-full rounded-full bg-burgundy px-4 py-3.5 text-cream"
           >
-            <span className="stamped">
-              {isWinningPlace(finish.place)
-                ? copy.hunt.finishedCard(finish.place)
-                : copy.hunt.lateCard}
-            </span>
-            <span className="postal-label shrink-0 text-[0.6rem]">{copy.hunt.openFinish}</span>
+            {copy.hunt.openFinish}
           </button>
-        </div>
+        </Envelope>
       )}
 
       {missions.length === 0 && <Empty>{copy.hunt.empty}</Empty>}
@@ -111,6 +112,7 @@ export function Hunt({
         <CurrentMission
           key={current.id}
           mission={current}
+          behind={toDo.length - 1}
           onShoot={() => onShoot(current.id)}
           onPick={() => onPick(current.id)}
           onSkip={toDo.length > 1 ? skip : undefined}
@@ -118,7 +120,10 @@ export function Hunt({
       )}
 
       {missions.length > 0 && !current && !finish && (
-        <p className="px-4 text-sm text-airmail">{copy.hunt.waitingForUploads}</p>
+        <Envelope>
+          <h2 className="text-[1.9rem] leading-tight">{copy.hunt.waitingTitle}</h2>
+          <p className="mt-2 text-burgundy/75">{copy.hunt.waitingForUploads}</p>
+        </Envelope>
       )}
 
       <TakenMissions missions={taken} sending={(mission) => !counted(mission)} />
@@ -155,42 +160,63 @@ function useMissionsSent(
 
 interface CurrentMissionProps {
   mission: Challenge
+  /** Other missions still to do, drawn as envelopes under this one. */
+  behind: number
   onShoot: () => void
   onPick: () => void
   onSkip?: () => void
 }
 
-function CurrentMission({ mission, onShoot, onPick, onSkip }: CurrentMissionProps) {
+function CurrentMission({ mission, behind, onShoot, onPick, onSkip }: CurrentMissionProps) {
   return (
-    <section className="mx-4 rounded-3xl border border-cream/40 px-5 py-6">
-      <p className="postal-label text-[0.6rem] text-airmail">{copy.hunt.yourMission}</p>
-      {mission.title && <h2 className="mt-2 text-3xl text-cream">{mission.title}</h2>}
-      <p className={mission.title ? 'mt-1 text-airmail' : 'mt-2 text-xl text-cream'}>
-        {mission.prompt}
-      </p>
+    <>
+      <Envelope behind={behind}>
+        {mission.title && <h2 className="text-[1.9rem] leading-tight">{mission.title}</h2>}
+        <p className={mission.title ? 'mt-2 text-burgundy/75' : 'text-xl'}>{mission.prompt}</p>
 
-      <div className="mt-6 flex gap-2">
-        <button
-          onClick={onShoot}
-          className="flex flex-1 items-center justify-center gap-2 rounded-full bg-cream px-4 py-3 text-burgundy"
-        >
-          <IconCamera className="size-5" />
-          {copy.hunt.shoot}
-        </button>
-        <button
-          onClick={onPick}
-          aria-label={copy.hunt.fromRoll}
-          className="grid size-12 shrink-0 place-items-center rounded-full border border-airmail/40 text-airmail"
-        >
-          <IconLibrary className="size-5" />
-        </button>
-      </div>
+        <div className="mt-7 flex gap-2">
+          <button
+            onClick={onShoot}
+            className="flex flex-1 items-center justify-center gap-2 rounded-full bg-burgundy px-4 py-3.5 text-cream"
+          >
+            <IconCamera className="size-5" />
+            {copy.hunt.shoot}
+          </button>
+          <button
+            onClick={onPick}
+            className="flex shrink-0 items-center gap-2 rounded-full border border-burgundy/40 px-4 py-3.5"
+          >
+            <IconLibrary className="size-5" />
+            {copy.upload.pick}
+          </button>
+        </div>
+      </Envelope>
 
       {onSkip && (
-        <button onClick={onSkip} className="mt-5 text-sm text-airmail">
-          {copy.hunt.skip} →
-        </button>
+        <div className="px-5 pt-4">
+          <button onClick={onSkip} className="w-full rounded-full border border-airmail/50 py-3.5 text-airmail">
+            {copy.hunt.skip}
+          </button>
+        </div>
       )}
+    </>
+  )
+}
+
+/** Whatever the Rosca asks of the guest right now arrives in this envelope:
+ *  a mission, the wait for the last uploads, or their place. */
+function Envelope({ behind = 0, children }: { behind?: number; children: ReactNode }) {
+  return (
+    <section className="px-5 pt-2">
+      <div className="relative pb-4">
+        {behind > 1 && (
+          <div aria-hidden className="absolute inset-x-6 bottom-0 top-8 rounded-[4px] bg-cream/25" />
+        )}
+        {behind > 0 && (
+          <div aria-hidden className="absolute inset-x-3 bottom-2 top-4 rounded-[4px] bg-cream/50" />
+        )}
+        <article className="airmail deal relative px-5 pb-5 pt-6 text-burgundy">{children}</article>
+      </div>
     </section>
   )
 }
@@ -204,8 +230,7 @@ function TakenMissions({ missions, sending }: TakenMissionsProps) {
   if (missions.length === 0) return null
 
   return (
-    <section className="px-4 pb-6 pt-8">
-      <h2 className="postal-label pb-2 text-[0.6rem] text-airmail">{copy.hunt.taken}</h2>
+    <section className="px-5 pb-6 pt-6" aria-label={copy.hunt.taken}>
       <ul className="divide-y divide-airmail/15">
         {missions.map((mission) => (
           <li key={mission.id} className="flex items-baseline justify-between gap-3 py-2">

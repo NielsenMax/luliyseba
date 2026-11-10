@@ -7,6 +7,7 @@ import type { Challenge, Photo, RoscaFinisher } from './database.types'
 const RETRY_MS = 10_000
 const TAKEN_REFRESH_MS = 20_000
 const SHOWN_KEY = 'luliyseba.rosca-shown'
+const SKIPS_KEY = 'luliyseba.rosca-skips'
 
 export interface RoscaPlace {
   place: number
@@ -25,6 +26,28 @@ export function isWinningPlace(place: number): boolean {
 export function inGuestOrder(missions: Challenge[], guestId: string): Challenge[] {
   const rank = new Map(missions.map((mission) => [mission.id, scramble(`${guestId}:${mission.id}`)]))
   return [...missions].sort((a, b) => rank.get(a.id)! - rank.get(b.id)!)
+}
+
+export interface MissionTurn {
+  current: Challenge | null
+  skip: () => void
+}
+
+/**
+ * One mission at a time: the first still to do in the guest's order, or a later
+ * one after skipping, coming round again once the rest are done or skipped.
+ * The skip count is kept on the phone so a reload lands on the same mission.
+ */
+export function useMissionTurn(guestId: string, toDo: Challenge[]): MissionTurn {
+  const key = `${SKIPS_KEY}.${guestId}`
+  const [skips, setSkips] = useState(() => Number(localStorage.getItem(key)) || 0)
+
+  function skip() {
+    localStorage.setItem(key, String(skips + 1))
+    setSkips(skips + 1)
+  }
+
+  return { current: toDo[skips % toDo.length] ?? null, skip }
 }
 
 /** FNV-1a followed by murmur3's finalizer: FNV alone barely moves the high

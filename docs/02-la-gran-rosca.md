@@ -29,7 +29,7 @@ Los admins siguen pudiendo sumar misiones desde `Pantalla → Misiones`, pero
 sin título: el formulario sólo pide la consigna. No lo agregué porque las ocho
 ya están cargadas y nadie pidió sumar más.
 
-### 3. Las 8 misiones, en orden aleatorio por persona — **hecho**
+### 3. Las 8 misiones, de a una y en orden aleatorio por persona — **hecho**
 
 Se cargan en la migración `0012` con título y consigna. Las 14 consignas viejas
 quedaron **retiradas, no borradas**: 3 fotos de prueba estaban etiquetadas con
@@ -42,6 +42,40 @@ cantidad de órdenes distintos es la que daría un sorteo de verdad.
 
 El orden cambia en un solo caso: si alguien toca «Salir de este celular» y
 vuelve a entrar, porque para la app es otra persona (ver pregunta 1).
+
+#### Cambio después del primer deploy: una misión por vez
+
+El documento pedía las 8 juntas en una lista; después pidieron mostrar **una
+por vez**, en ese mismo orden al azar. Cómo quedó:
+
+- Se ve una sola misión, grande, con «Sacar la foto» y el rollo. Abajo, la
+  lista de las ya cumplidas.
+- **«Otra misión»** pasa a la siguiente pendiente y vuelve a la salteada cuando
+  da la vuelta. Sin ese botón, quien no encuentra a la abuela queda trabado
+  toda la noche. La cantidad de saltos se guarda en el celular
+  (`luliyseba.rosca-skips.<id>`), así que recargar no cambia la misión que
+  estaba en pantalla.
+- Una misión cuenta como hecha **apenas se saca la foto**, aunque todavía no
+  haya subido: queda en la lista con la marca «Subiendo» y aparece la
+  siguiente. Sin esto, con mala señal el invitado se queda mirando la misma
+  misión hasta que la foto llega. El contador de arriba incluye esas.
+- El número de llegada sigue saliendo del servidor, cuando llega la última
+  foto. Si las 8 están sacadas pero alguna sigue subiendo, la pantalla dice
+  «Ya sacaste todas. Cuando terminen de subir las fotos, la rosca queda
+  completa.»
+- Si la cola se rinde con una foto (3 intentos fallidos con señal), esa misión
+  vuelve a pendientes en el próximo conteo, porque esa foto no llegó. La foto
+  apartada se reintenta al volver a abrir la app; si después sube, cuenta
+  igual.
+
+El subtítulo sigue diciendo «Elegí una misión…», que es el texto del
+documento. Con una por vez no se elige: si quieren, se cambia por otro.
+
+Probado en local, con un Supabase falso con las 8 misiones: saltar recorre las
+8 y vuelve a la primera; la misión en pantalla sobrevive a la recarga; una foto
+sin señal queda «Subiendo» y aparece la siguiente; si falla 3 veces la misión
+vuelve sola; con las 8 contadas se abre la pantalla final. Sin probar en un
+celular de verdad.
 
 ### 4. Pantalla al completar las 8 — **hecho**
 

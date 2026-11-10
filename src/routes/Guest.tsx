@@ -4,7 +4,7 @@ import { useGuests, useLivePhotos, useSettings } from '../lib/photos'
 import { useMyHearts } from '../lib/likes'
 import { useChallenges } from '../lib/challenges'
 import { useMessages } from '../lib/messages'
-import { enqueuePhotos, subscribeToQueue, type QueueState } from '../lib/upload-queue'
+import { EMPTY_QUEUE, enqueuePhotos, subscribeToQueue, type QueueState } from '../lib/upload-queue'
 import { Flash, useFlash } from '../components/Flash'
 import { PhotoViewer } from '../components/PhotoViewer'
 import { GuestBar, type PhotoSource, type Tab } from '../components/guest/GuestBar'
@@ -24,7 +24,7 @@ export function Guest({ session, onLeave }: Props) {
   const [tab, setTab] = useState<Tab>('feed')
   const [moment, setMoment] = useState<string | null>(null)
   const [viewing, setViewing] = useState<{ list: Photo[]; index: number } | null>(null)
-  const [queue, setQueue] = useState<QueueState>({ pending: 0, stalled: false, failed: 0, broken: false })
+  const [queue, setQueue] = useState<QueueState>(EMPTY_QUEUE)
   const [unreadable, setUnreadable] = useState(0)
   // Held until the guest saves them, whatever the upload does: when the queue
   // cannot store a photo, this is the only copy left.
@@ -112,6 +112,7 @@ export function Guest({ session, onLeave }: Props) {
             guestId={session.guestId}
             name={names.get(session.guestId) ?? session.name}
             uploadsPending={queue.pending}
+            challengesWaiting={queue.challengesWaiting}
             onShoot={shoot}
             onPick={pick}
           />

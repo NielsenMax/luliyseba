@@ -48,6 +48,8 @@ export interface QueueState {
   stalled: boolean
   failed: number
   broken: boolean
+  /** Missions whose photo is on this phone and still trying to go up. */
+  challengesWaiting: string[]
 }
 
 const MAX_BACKOFF_MS = 30_000
@@ -61,7 +63,15 @@ let database: Promise<IDBPDatabase<QueueDB>> | null = null
 let pumping = false
 let retryTimer: number | null = null
 const listeners = new Set<(state: QueueState) => void>()
-let state: QueueState = { pending: 0, stalled: false, failed: 0, broken: false }
+export const EMPTY_QUEUE: QueueState = {
+  pending: 0,
+  stalled: false,
+  failed: 0,
+  broken: false,
+  challengesWaiting: [],
+}
+
+let state = EMPTY_QUEUE
 
 function db() {
   database ??= openOrGiveUp()
@@ -117,7 +127,10 @@ async function publishState(stalled = state.stalled) {
   try {
     const waiting = await (await db()).getAll('uploads')
     const failed = waiting.filter((item) => item.failed).length
-    announce({ pending: waiting.length - failed, stalled, failed, broken: false })
+    const challengesWaiting = waiting.flatMap((item) =>
+      item.target === 'photo' && item.challengeId && !item.failed ? [item.challengeId] : [],
+    )
+    announce({ pending: waiting.length - failed, stalled, failed, broken: false, challengesWaiting })
   } catch {
     announce({ ...state, stalled: false, broken: true })
   }

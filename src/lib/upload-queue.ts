@@ -50,7 +50,29 @@ export interface QueueState {
   broken: boolean
   /** Missions whose photo is on this phone and still trying to go up. */
   challengesWaiting: string[]
+  /** Oldest first, the order they go up in. */
+  uploads: QueuedUpload[]
 }
+
+export interface QueuedUpload {
+  id: string
+  kind: 'photo' | 'video' | 'audio'
+  media: Blob
+  /** The album already shows it; only the full-size copy is still going up. */
+  inAlbum: boolean
+  failed: boolean
+  retrying: boolean
+}
+
+/** Bytes of the one item going up right now, across every file it sends. */
+export interface UploadProgress {
+  id: string
+  sent: number
+  total: number
+}
+
+/** The guest took it out of the queue while it was going up. */
+class UploadCancelled extends Error {}
 
 const MAX_BACKOFF_MS = 30_000
 /** Tries before a photo is set aside so the rest of the night can go up. */
@@ -62,13 +84,17 @@ const DB_OPEN_TIMEOUT_MS = 5_000
 let database: Promise<IDBPDatabase<QueueDB>> | null = null
 let pumping = false
 let retryTimer: number | null = null
+let inFlight: { id: string; abort: () => void } | null = null
+let progress: UploadProgress | null = null
 const listeners = new Set<(state: QueueState) => void>()
+const progressListeners = new Set<(progress: UploadProgress | null) => void>()
 export const EMPTY_QUEUE: QueueState = {
   pending: 0,
   stalled: false,
   failed: 0,
   broken: false,
   challengesWaiting: [],
+  uploads: [],
 }
 
 let state = EMPTY_QUEUE
@@ -123,14 +149,35 @@ function announce(next: QueueState) {
   for (const listener of listeners) listener(state)
 }
 
+/** Kept apart from the queue state: it fires many times a second, and only the
+ *  list of uploads wants it. */
+export function subscribeToProgress(listener: (progress: UploadProgress | null) => void): () => void {
+  progressListeners.add(listener)
+  listener(progress)
+  return () => progressListeners.delete(listener)
+}
+
+function reportProgress(next: UploadProgress | null) {
+  progress = next
+  for (const listener of progressListeners) listener(progress)
+}
+
 async function publishState(stalled = state.stalled) {
   try {
-    const waiting = await (await db()).getAll('uploads')
+    const waiting = await (await db()).getAllFromIndex('uploads', 'by-created')
     const failed = waiting.filter((item) => item.failed).length
     const challengesWaiting = waiting.flatMap((item) =>
       item.target === 'photo' && item.challengeId && !item.failed ? [item.challengeId] : [],
     )
-    announce({ pending: waiting.length - failed, stalled, failed, broken: false, challengesWaiting })
+    const uploads = waiting.map((item) => ({
+      id: item.id,
+      kind: item.kind,
+      media: item.target === 'photo' ? item.web.blob : item.media.blob,
+      inAlbum: item.rowCreated,
+      failed: Boolean(item.failed),
+      retrying: item.attempts > 0,
+    }))
+    announce({ pending: waiting.length - failed, stalled, failed, broken: false, challengesWaiting, uploads })
   } catch {
     announce({ ...state, stalled: false, broken: true })
   }
@@ -231,14 +278,17 @@ export async function pump(): Promise<void> {
         await (next.target === 'photo' ? advancePhoto(next) : advanceNote(next))
         await publishState(false)
       } catch (failure) {
+        if (failure instanceof UploadCancelled) continue
         console.error('[luliyseba] subida reintentando', next.id, failure)
         next.attempts += 1
         next.failed = next.attempts >= GIVE_UP_AFTER
-        await instance.put('uploads', next)
+        if (!(await saveIfQueued(instance, next))) continue
         await publishState(!next.failed)
         if (next.failed) continue
         scheduleRetry(next.attempts)
         return
+      } finally {
+        reportProgress(null)
       }
     }
     await publishState(false)
@@ -257,13 +307,32 @@ async function oldestWaiting(instance: IDBPDatabase<QueueDB>): Promise<QueuedIte
   return undefined
 }
 
+/** Records a finished step, unless the guest cancelled the upload meanwhile:
+ *  the check and the write share one transaction, so a cancelled item never
+ *  comes back. */
+async function saveIfQueued(instance: IDBPDatabase<QueueDB>, item: QueuedItem): Promise<boolean> {
+  const tx = instance.transaction('uploads', 'readwrite')
+  const queued = (await tx.store.getKey(item.id)) !== undefined
+  if (queued) await tx.store.put(item)
+  await tx.done
+  return queued
+}
+
+async function saveStep(instance: IDBPDatabase<QueueDB>, item: QueuedItem): Promise<void> {
+  if (!(await saveIfQueued(instance, item))) throw new UploadCancelled()
+}
+
 async function advancePhoto(item: QueuedPhoto): Promise<void> {
   const instance = await db()
+  const webBytes = item.web.blob.size
+  const total = webBytes + (item.original?.blob.size ?? 0)
+  const report = (sent: number) => reportProgress({ id: item.id, sent, total })
+  report(item.webKey ? webBytes : 0)
 
   if (!item.webKey) {
-    const { key } = await putObject(item.id, 'web', item.web)
+    const { key } = await putObject(item.id, 'web', item.web, report)
     item.webKey = key
-    await instance.put('uploads', item)
+    await saveStep(instance, item)
   }
 
   if (!item.rowCreated) {
@@ -285,11 +354,17 @@ async function advancePhoto(item: QueuedPhoto): Promise<void> {
     if (error) throw new Error(error.message)
 
     item.rowCreated = true
-    await instance.put('uploads', item)
+    if (!(await saveIfQueued(instance, item))) {
+      // Cancelled while the row was landing: the list still said it was not in
+      // the album, so it must not stay there.
+      await supabase.from('photos').update({ status: 'deleted' }).eq('id', item.id)
+      throw new UploadCancelled()
+    }
+    await publishState()
   }
 
   if (item.original) {
-    const { key } = await putObject(item.id, 'original', item.original)
+    const { key } = await putObject(item.id, 'original', item.original, (sent) => report(webBytes + sent))
     const { error } = await supabase
       .from('photos')
       .update({ original_key: key })
@@ -302,11 +377,14 @@ async function advancePhoto(item: QueuedPhoto): Promise<void> {
 
 async function advanceNote(item: QueuedNote): Promise<void> {
   const instance = await db()
+  const total = item.media.blob.size
+  const report = (sent: number) => reportProgress({ id: item.id, sent, total })
+  report(item.mediaKey ? total : 0)
 
   if (!item.mediaKey) {
-    const { key } = await putObject(item.id, 'message', item.media)
+    const { key } = await putObject(item.id, 'message', item.media, report)
     item.mediaKey = key
-    await instance.put('uploads', item)
+    await saveStep(instance, item)
   }
 
   const session = getSession()
@@ -325,19 +403,55 @@ async function advanceNote(item: QueuedNote): Promise<void> {
   await instance.delete('uploads', item.id)
 }
 
-async function putObject(itemId: string, variant: 'web' | 'original' | 'message', file: Variant) {
-  const response = await fetch('/api/upload', {
-    method: 'POST',
-    headers: {
-      'content-type': file.contentType,
-      'x-item-id': itemId,
-      'x-variant': variant,
-      authorization: `Bearer ${getToken() ?? ''}`,
-    },
-    body: file.blob,
+/** XMLHttpRequest rather than fetch: fetch cannot say how much of a request
+ *  body has gone out, and on the venue wifi that is the whole question. */
+function putObject(
+  itemId: string,
+  variant: 'web' | 'original' | 'message',
+  file: Variant,
+  onSent: (bytes: number) => void,
+): Promise<{ key: string; bytes: number }> {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest()
+    request.open('POST', '/api/upload')
+    request.responseType = 'json'
+    request.setRequestHeader('content-type', file.contentType)
+    request.setRequestHeader('x-item-id', itemId)
+    request.setRequestHeader('x-variant', variant)
+    request.setRequestHeader('authorization', `Bearer ${getToken() ?? ''}`)
+
+    request.upload.onprogress = (sending) => onSent(sending.loaded)
+    request.onload = () =>
+      request.status >= 200 && request.status < 300 && request.response
+        ? resolve(request.response as { key: string; bytes: number })
+        : reject(new Error(`upload_failed_${request.status}`))
+    request.onerror = () => reject(new Error('upload_network_error'))
+    request.onabort = () => reject(new UploadCancelled())
+    request.onloadend = () => {
+      if (inFlight?.id === itemId) inFlight = null
+    }
+
+    inFlight = { id: itemId, abort: () => request.abort() }
+    request.send(file.blob)
   })
-  if (!response.ok) throw new Error(`upload_failed_${response.status}`)
-  return (await response.json()) as { key: string; bytes: number }
+}
+
+/** Gone from the phone for good. The queue moves on to the next one. */
+export async function cancelUpload(id: string): Promise<void> {
+  // Deleted before the abort, so the pump cannot pick the same item up again
+  // in the moment between the two.
+  await (await db()).delete('uploads', id)
+  if (inFlight?.id === id) inFlight.abort()
+  await publishState()
+}
+
+/** One the queue gave up on, back in line now rather than at the next launch. */
+export async function retryUpload(id: string): Promise<void> {
+  const instance = await db()
+  const item = await instance.get('uploads', id)
+  if (item) await instance.put('uploads', { ...item, failed: false, attempts: 0 })
+  await publishState()
+  void pump()
 }
 
 function scheduleRetry(attempts: number): void {

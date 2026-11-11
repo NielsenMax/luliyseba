@@ -1,7 +1,8 @@
-import type { ReactNode, RefObject } from 'react'
+import { useState, type ReactNode, type RefObject } from 'react'
 import { copy } from '../../copy'
 import type { QueueState } from '../../lib/upload-queue'
 import { IconBook, IconClose, IconGrid, IconHunt, IconLibrary, IconUser } from '../icons'
+import { UploadsButton, UploadsSheet } from './Uploads'
 
 export type Tab = keyof typeof copy.tabs
 
@@ -59,14 +60,18 @@ export function GuestBar({
   onFiles,
 }: Props) {
   const [left, right] = [TABS.slice(0, 2), TABS.slice(2)]
+  const [showingUploads, setShowingUploads] = useState(false)
   // Trouble first: a guest who sees nothing assumes the app ate the photo.
-  const note =
+  const trouble =
     (queue.broken && copy.upload.noQueue) ||
     (unreadable > 0 && copy.upload.unreadable(unreadable)) ||
-    (queue.failed > 0 && copy.upload.failed(queue.failed)) ||
-    (queue.stalled && queue.pending > 0 && copy.upload.waitingForSignal) ||
-    (queue.pending > 0 && copy.upload.queued(queue.pending)) ||
     null
+  const uploadsNote =
+    !queue.broken &&
+    ((queue.failed > 0 && copy.upload.failed(queue.failed)) ||
+      (queue.stalled && queue.pending > 0 && copy.upload.waitingForSignal) ||
+      (queue.pending > 0 && copy.upload.queued(queue.pending)) ||
+      null)
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20">
@@ -95,10 +100,16 @@ export function GuestBar({
           </div>
         )}
 
-        {note && (
+        {trouble && (
           <p aria-live="polite" className="pb-1 text-center text-xs text-airmail-dim">
-            {note}
+            {trouble}
           </p>
+        )}
+
+        {uploadsNote && (
+          <div aria-live="polite" className="flex justify-center pb-1.5">
+            <UploadsButton note={uploadsNote} onOpen={() => setShowingUploads(true)} />
+          </div>
         )}
 
         <div className="grid grid-cols-[1fr_1fr_5rem_1fr_1fr] items-end">
@@ -134,6 +145,8 @@ export function GuestBar({
         hidden
         onChange={(picked) => take(picked.target, (files) => onFiles(files, 'roll'))}
       />
+
+      {showingUploads && <UploadsSheet queue={queue} onClose={() => setShowingUploads(false)} />}
     </nav>
   )
 }

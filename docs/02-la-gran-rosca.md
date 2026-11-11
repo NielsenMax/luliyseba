@@ -250,6 +250,48 @@ Pediste sacar la opción de subir videos al libro de firmas. Quedan **Escribir**
 - La base de datos todavía acepta mensajes de video. Sacar eso pedía una
   migración, y la app ya no tiene forma de mandarlos.
 
+### Ver lo que está subiendo, con progreso y cancelar
+
+Pediste poder ver las fotos donde dice «Subiendo», con una barra de progreso y un
+botón para cancelar, para cuando la señal es mala.
+
+- **El aviso de arriba de la barra ahora se puede tocar.** Dice, por ejemplo,
+  «Subiendo 3 Ver». Por el borde de abajo corre una línea con el progreso de la
+  que está subiendo.
+- **Al tocarlo se abre «Subidas»**, con una fila por cada foto, video o audio del
+  libro, en el orden en que suben. Cada fila tiene la miniatura y un estado:
+  - «Subiendo», con una barra y «1,2 MB de 4,1 MB»;
+  - «En la fila»;
+  - «Reintentando»;
+  - «No pudo subir», con un botón **Reintentar**. Antes sólo se reintentaba al
+    volver a abrir la app.
+- **Cancelar la saca del teléfono y la cola sigue con la próxima.** Si estaba
+  subiendo, la subida se corta en el momento.
+- **Si la foto ya está en el álbum, sólo falta la copia en alta calidad.** La
+  fila lo dice: «Ya está en el álbum, falta la copia en alta». Cancelar ahí corta
+  esa copia y la foto queda en el álbum en la versión normal.
+- **Cancelar la foto de una misión de la Rosca hace que la misión vuelva a estar
+  pendiente.**
+- **Las fotos de la cámara que todavía no guardaste siguen ofreciendo «Guardar en
+  tu galería»**, aunque canceles la subida.
+
+Para saber cuánto se mandó, la subida de archivos pasó de `fetch` a
+`XMLHttpRequest`: `fetch` no informa el avance de lo que envía.
+
+**Probado en Chrome, con la subida limitada a 250 KB/s, contra un servidor de
+prueba:**
+- la barra avanza;
+- cancelar una que está en la fila;
+- cancelar la que está subiendo, y la siguiente arranca;
+- tres fallas seguidas → «No pudo subir» → Reintentar → sube;
+- sin señal, se puede cancelar;
+- cancelar la foto de una misión la devuelve al sobre y el contador baja.
+
+**Sin probar:**
+- En un celular de verdad.
+- Cancelar justo en el instante en que la foto entra al álbum. Para ese caso, la
+  app la vuelve a bajar.
+
 ## Lo que no hice
 
 ### Que alguien no pueda jugar dos veces (pregunta 1)

@@ -67,6 +67,17 @@ export const copy = {
     noQueue: 'No pudimos preparar la subida. Guardá tus fotos en la galería y volvé a abrir la app.',
     keep: (n: number) => (n === 1 ? 'Guardar en tu galería' : `Guardar ${n} en tu galería`),
     keepForget: 'No guardar en la galería',
+    showUploads: 'Ver',
+    uploadsTitle: 'Subidas',
+    sending: 'Subiendo',
+    finishing: 'Ya está en el álbum, falta la copia en alta',
+    inLine: 'En la fila',
+    retrying: 'Reintentando',
+    gaveUp: 'No pudo subir',
+    retry: 'Reintentar',
+    cancel: 'Cancelar',
+    allUp: 'Ya subió todo.',
+    sent: (sent: number, total: number) => `${megabytes(sent)} de ${megabytes(total)}`,
   },
 
   hunt: {
@@ -257,3 +268,8 @@ export const copy = {
     notAllowed: 'No tenés permiso para hacer eso.',
   },
 } as const
+
+function megabytes(bytes: number): string {
+  if (bytes < 1_000_000) return `${Math.round(bytes / 1000)} KB`
+  return `${(bytes / 1_000_000).toLocaleString('es-AR', { maximumFractionDigits: 1 })} MB`
+}

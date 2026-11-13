@@ -151,3 +151,19 @@ export async function missionPhotos(guestId: string): Promise<Photo[]> {
   if (error) throw new Error(error.message)
   return data
 }
+
+/** `photosCounted` is the guest's total in the mission count. The list is read
+ *  again whenever it moves, which is when one of their photos lands or goes. */
+export function useMyMissionPhotos(guestId: string, photosCounted: number): Photo[] {
+  const [photos, setPhotos] = useState<Photo[]>([])
+
+  useEffect(() => {
+    let active = true
+    void missionPhotos(guestId).then((found) => active && setPhotos(found))
+    return () => {
+      active = false
+    }
+  }, [guestId, photosCounted])
+
+  return photos
+}

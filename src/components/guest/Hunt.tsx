@@ -8,11 +8,13 @@ import {
   isWinningPlace,
   useMissionTurn,
   useRoscaPlace,
+  useMyMissionPhotos,
   useRoscaPlacesTaken,
 } from '../../lib/rosca'
-import type { Challenge } from '../../lib/database.types'
+import type { Challenge, Photo } from '../../lib/database.types'
 import { IconCamera, IconLibrary } from '../icons'
 import { Empty } from './Feed'
+import { MissionPhotosSheet, MissionStill } from './MissionPhotos'
 import { RoscaFinish } from './RoscaFinish'
 
 interface Props {
@@ -58,6 +60,11 @@ export function Hunt({
   const toDo = missions.filter((mission) => !taken.includes(mission))
   const complete = missions.length > 0 && missions.every(counted)
   const { current, skip } = useMissionTurn(guestId, toDo)
+
+  const photosCounted = [...progress.values()].reduce((sum, mission) => sum + mission.mine, 0)
+  const myPhotos = useMyMissionPhotos(guestId, photosCounted)
+  const photosOf = (mission: Challenge) => myPhotos.filter((photo) => photo.challenge_id === mission.id)
+  const [opened, setOpened] = useState<Challenge | null>(null)
 
   const finish = useRoscaPlace(guestId, complete)
   const placesTaken = useRoscaPlacesTaken()
@@ -126,7 +133,21 @@ export function Hunt({
         </Envelope>
       )}
 
-      <TakenMissions missions={taken} sending={(mission) => !counted(mission)} />
+      <TakenMissions
+        missions={taken}
+        sending={(mission) => !counted(mission)}
+        photosOf={photosOf}
+        onOpen={setOpened}
+      />
+
+      {opened && (
+        <MissionPhotosSheet
+          mission={opened}
+          photos={photosOf(opened)}
+          onRemoved={reload}
+          onClose={() => setOpened(null)}
+        />
+      )}
 
       {showingFinish && finish && (
         <RoscaFinish finish={finish} name={name} onClose={() => setShowingFinish(false)} />
@@ -226,22 +247,39 @@ function Envelope({ behind = 0, children }: { behind?: number; children: ReactNo
 interface TakenMissionsProps {
   missions: Challenge[]
   sending: (mission: Challenge) => boolean
+  photosOf: (mission: Challenge) => Photo[]
+  onOpen: (mission: Challenge) => void
 }
 
-function TakenMissions({ missions, sending }: TakenMissionsProps) {
+function TakenMissions({ missions, sending, photosOf, onOpen }: TakenMissionsProps) {
   if (missions.length === 0) return null
 
   return (
     <section className="px-5 pb-6 pt-6" aria-label={copy.hunt.taken}>
+      <p className="pb-2 text-sm text-airmail-dim">{copy.hunt.takenHint}</p>
       <ul className="divide-y divide-airmail/15">
-        {missions.map((mission) => (
-          <li key={mission.id} className="flex items-baseline justify-between gap-3 py-2">
-            <span className="min-w-0 truncate text-cream/70">{mission.title ?? mission.prompt}</span>
-            <span className="stamp-mark postal-label shrink-0 text-[0.55rem] text-kraft">
-              {sending(mission) ? copy.hunt.sending : copy.hunt.done}
-            </span>
-          </li>
-        ))}
+        {missions.map((mission) => {
+          const [first] = photosOf(mission)
+          return (
+            <li key={mission.id}>
+              <button
+                onClick={() => onOpen(mission)}
+                disabled={!first}
+                className="flex w-full items-center gap-3 py-2 text-left"
+              >
+                {first ? (
+                  <MissionStill photo={first} className="size-11 shrink-0 rounded-md bg-burgundy-soft object-cover" />
+                ) : (
+                  <span aria-hidden className="size-11 shrink-0 rounded-md bg-burgundy-soft" />
+                )}
+                <span className="min-w-0 flex-1 truncate text-cream/70">{mission.title ?? mission.prompt}</span>
+                <span className="stamp-mark postal-label shrink-0 text-[0.55rem] text-kraft">
+                  {sending(mission) ? copy.hunt.sending : copy.hunt.done}
+                </span>
+              </button>
+            </li>
+          )
+        })}
       </ul>
     </section>
   )

@@ -301,6 +301,43 @@ Pediste que al entrar la app lleve a la Rosca y no a Fotos.
   el aviso de cierre, y Fotos queda a un toque.
 - **Recargar también vuelve a la Rosca.** La app no recuerda la última pestaña.
 
+### Ver y borrar tus fotos de cada misión
+
+Pediste poder ver en la Rosca las fotos que subiste a cada misión y borrarlas si
+te equivocaste.
+
+- **La lista de cumplidas, abajo del sobre, ahora muestra la miniatura de tu
+  foto** en cada misión. Arriba de la lista dice «Tocá una misión para ver tu
+  foto o borrarla».
+- **Al tocar una misión se abre con su consigna y todas tus fotos para ella.**
+  Cada foto tiene **Borrar**, que pide confirmar con «No» / «Sí, borrar».
+- **Si borrás la única foto de una misión, la misión vuelve a quedar
+  pendiente**, el contador baja y la hoja se cierra. La hoja lo avisa antes de
+  borrar.
+- **Si la misión tiene más fotos, borrar una no cambia nada en la Rosca.**
+- **Borrar es lo mismo que «Bajar esta foto» en el visor:** sale del álbum y de
+  la pantalla, y los novios la pueden recuperar desde la papelera del panel.
+- **Si alguien ya terminó y después borra una foto, conserva su lugar.** La base
+  nunca quita un lugar ya dado. La misión le vuelve a aparecer para hacerla de
+  nuevo. En el panel, esa misión figura como faltante en su fila, así que se ve
+  al entregar el premio. Ya se podía borrar desde el visor de fotos; esto solo
+  lo pone más a mano.
+- **Una foto que espera aprobación no se puede borrar.** La base sólo deja que
+  un invitado baje fotos que ya están en el álbum. Pasa únicamente con la
+  moderación prendida, y la hoja lo explica en vez de mostrar un botón que
+  fallaría.
+- **Las misiones que todavía están subiendo no se abren:** su foto no está en
+  el álbum. Se cancelan desde «Subidas».
+
+**Probado en Chrome a 390×844 y 360×640, contra el servidor de prueba:**
+- borrar la única foto vuelve a abrir la misión y el contador baja de 3 a 2;
+- en una misión con dos fotos, borrar una deja la otra;
+- «No» vuelve atrás sin borrar;
+- si la base rechaza el borrado, aparece «No se pudo borrar»;
+- una foto pendiente no tiene botón.
+
+**Sin probar:** en un celular de verdad, y el caso de alguien que ya terminó.
+
 ## Lo que no hice
 
 ### Que alguien no pueda jugar dos veces (pregunta 1)

@@ -21,7 +21,7 @@ interface Props {
 }
 
 export function Guest({ session, onLeave }: Props) {
-  const [tab, setTab] = useState<Tab>('feed')
+  const [tab, setTab] = useState<Tab>('hunt')
   const [moment, setMoment] = useState<string | null>(null)
   const [viewing, setViewing] = useState<{ list: Photo[]; index: number } | null>(null)
   const [queue, setQueue] = useState<QueueState>(EMPTY_QUEUE)

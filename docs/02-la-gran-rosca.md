@@ -292,6 +292,15 @@ prueba:**
 - Cancelar justo en el instante en que la foto entra al álbum. Para ese caso, la
   app la vuelve a bajar.
 
+### Se entra por la Rosca
+
+Pediste que al entrar la app lleve a la Rosca y no a Fotos.
+
+- **Pasa siempre que se abre la app**, no sólo la primera vez después de poner
+  el nombre. Quien ya terminó la Rosca o llega cuando ya se cerró ve su carta o
+  el aviso de cierre, y Fotos queda a un toque.
+- **Recargar también vuelve a la Rosca.** La app no recuerda la última pestaña.
+
 ## Lo que no hice
 
 ### Que alguien no pueda jugar dos veces (pregunta 1)

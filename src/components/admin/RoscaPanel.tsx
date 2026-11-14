@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { event } from '../../../event.config'
 import { copy } from '../../copy'
 import { mediaUrl } from '../../lib/media'
-import { isWinningPlace, missionPhotos, setDelivered, useFinishers } from '../../lib/rosca'
+import { isWinningPlace, missionPhotos, setDelivered, useFinishers, useMissionsDone } from '../../lib/rosca'
 import type { Challenge, Photo, RoscaFinisher } from '../../lib/database.types'
 import { IconCheck } from '../icons'
 
@@ -26,6 +26,12 @@ export function RoscaPanel({ names, challenges }: Props) {
   const winners = finishers.filter((finisher) => isWinningPlace(finisher.place))
   const late = finishers.filter((finisher) => !isWinningPlace(finisher.place))
   const delivered = winners.filter((finisher) => finisher.delivered_at).length
+
+  const missionsDone = useMissionsDone(missions)
+  const finished = new Set(finishers.map((finisher) => finisher.guest_id))
+  const playing = [...missionsDone]
+    .filter(([guestId]) => !finished.has(guestId))
+    .sort(([a, doneA], [b, doneB]) => doneB - doneA || (names.get(a) ?? '').localeCompare(names.get(b) ?? ''))
 
   function row(finisher: RoscaFinisher) {
     return (
@@ -51,6 +57,25 @@ export function RoscaPanel({ names, challenges }: Props) {
       {finishers.length === 0 && <p className="py-10 text-airmail-dim">{copy.admin.roscaEmpty}</p>}
 
       <ul className="divide-y divide-airmail/15">{winners.map(row)}</ul>
+
+      {playing.length > 0 && (
+        <section className="mt-10">
+          <h2 className="postal-label pb-2 text-[0.6rem] text-airmail">{copy.admin.roscaPlaying}</h2>
+          <ul className="divide-y divide-airmail/15">
+            {playing.map(([guestId, done]) => (
+              <Player
+                key={guestId}
+                guestId={guestId}
+                name={names.get(guestId) ?? ''}
+                done={done}
+                missions={missions}
+                open={open === guestId}
+                onToggle={() => setOpen(open === guestId ? null : guestId)}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
 
       {late.length > 0 && (
         <section className="mt-10 opacity-70">
@@ -82,7 +107,7 @@ function Finisher({ finisher, name, nameIsShared, missions, open, onToggle }: Fi
     <li className="py-3">
       <div className="flex items-center gap-3">
         <button onClick={onToggle} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-4 text-left">
-          <span className="stamped w-14 shrink-0 text-2xl tabular-nums text-cream">
+          <span className="stamped w-24 shrink-0 whitespace-nowrap text-2xl tabular-nums text-cream">
             {copy.rosca.place(finisher.place)}
           </span>
           <span className="min-w-0">
@@ -113,6 +138,30 @@ function Finisher({ finisher, name, nameIsShared, missions, open, onToggle }: Fi
       </div>
 
       {open && <MissionPhotos guestId={finisher.guest_id} missions={missions} />}
+    </li>
+  )
+}
+
+interface PlayerProps {
+  guestId: string
+  name: string
+  done: number
+  missions: Challenge[]
+  open: boolean
+  onToggle: () => void
+}
+
+function Player({ guestId, name, done, missions, open, onToggle }: PlayerProps) {
+  return (
+    <li className="py-3">
+      <button onClick={onToggle} aria-expanded={open} className="flex w-full min-w-0 items-center gap-4 text-left">
+        <span className="stamped w-24 shrink-0 whitespace-nowrap text-lg tabular-nums text-airmail">
+          {copy.admin.roscaProgress(done, missions.length)}
+        </span>
+        <span className="min-w-0 truncate text-cream">{name}</span>
+      </button>
+
+      {open && <MissionPhotos guestId={guestId} missions={missions} />}
     </li>
   )
 }

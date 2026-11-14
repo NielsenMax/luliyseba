@@ -6,6 +6,8 @@ import type { Challenge, Photo, RoscaFinisher } from './database.types'
 
 const RETRY_MS = 10_000
 const TAKEN_REFRESH_MS = 20_000
+const PLAYERS_REFRESH_MS = 30_000
+const PAGE_ROWS = 1_000
 const SHOWN_KEY = 'luliyseba.rosca-shown'
 const SKIPS_KEY = 'luliyseba.rosca-skips'
 
@@ -150,6 +152,56 @@ export async function missionPhotos(guestId: string): Promise<Photo[]> {
     .order('created_at', { ascending: true })
   if (error) throw new Error(error.message)
   return data
+}
+
+/** Missions done by each guest who has started, by guest id, counted the way
+ *  their own Rosca counts them: a photo waiting for approval already counts. */
+export function useMissionsDone(missions: Challenge[]): Map<string, number> {
+  const [done, setDone] = useState<Map<string, number>>(new Map())
+  const missionIds = missions.map((mission) => mission.id).join(',')
+
+  useEffect(() => {
+    let active = true
+    const counted = new Set(missionIds.split(','))
+
+    async function load() {
+      const byGuest = new Map<string, Set<string>>()
+      for (const tag of await missionTags()) {
+        if (!tag.challenge_id || !counted.has(tag.challenge_id)) continue
+        byGuest.set(tag.guest_id, (byGuest.get(tag.guest_id) ?? new Set()).add(tag.challenge_id))
+      }
+      if (active) setDone(new Map([...byGuest].map(([guestId, ids]) => [guestId, ids.size])))
+    }
+
+    void load()
+    const poll = window.setInterval(() => void load(), PLAYERS_REFRESH_MS)
+    return () => {
+      active = false
+      window.clearInterval(poll)
+    }
+  }, [missionIds])
+
+  return done
+}
+
+type MissionTag = Pick<Photo, 'guest_id' | 'challenge_id'>
+
+/** PostgREST hands back at most a thousand rows a request, and a full salon
+ *  tags more photos than that. */
+async function missionTags(): Promise<MissionTag[]> {
+  const tags: MissionTag[] = []
+  for (let from = 0; ; from += PAGE_ROWS) {
+    const { data, error } = await supabase
+      .from('photos')
+      .select('guest_id, challenge_id')
+      .not('challenge_id', 'is', null)
+      .in('status', ['visible', 'pending'])
+      .order('id')
+      .range(from, from + PAGE_ROWS - 1)
+    if (error) throw new Error(error.message)
+    tags.push(...data)
+    if (data.length < PAGE_ROWS) return tags
+  }
 }
 
 /** `photosCounted` is the guest's total in the mission count. The list is read

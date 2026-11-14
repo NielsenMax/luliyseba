@@ -338,6 +338,27 @@ te equivocaste.
 
 **Sin probar:** en un celular de verdad, y el caso de alguien que ya terminó.
 
+### El admin ve también a los que todavía juegan
+
+Pedido el día de la boda: en `/admin` → `Rosca`, abajo de los ganadores, una
+sección «Todavía jugando» con cada invitado que tiene al menos una misión, cuántas
+lleva («5 de 8») y, al tocar el nombre, la misma grilla de fotos que los que
+terminaron. Va de más misiones a menos y, a igual cantidad, por nombre.
+
+- Cuenta igual que la Rosca del invitado: misiones activas con una foto suya
+  visible o esperando aprobación. Las de misiones retiradas no cuentan.
+- Se lee directo de `photos` (el anfitrión ya las ve todas) en páginas de 1000,
+  porque PostgREST no devuelve más por pedido. Se refresca cada 30 segundos
+  mientras la pestaña está abierta. No hizo falta tocar la base.
+- Los que ya terminaron no aparecen acá aunque después borren una foto: siguen
+  arriba con su lugar.
+- De paso, la columna del número pasó de `w-14` a `w-24` sin cortes de línea:
+  «n.º 1» se partía en dos renglones y «n.º 30» no entraba.
+
+Probado contra el mock en Chrome a 390 y 360 px: 1215 filas (dos páginas), una
+pendiente que cuenta, una foto de misión retirada que no, un ganador que no se
+repite abajo. No probado en un celular ni con datos reales.
+
 ## Lo que no hice
 
 ### Que alguien no pueda jugar dos veces (pregunta 1)

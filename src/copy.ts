@@ -263,6 +263,8 @@ export const copy = {
     roscaDelivered: (n: number) => (n === 1 ? '1 entregado' : `${n} entregados`),
     roscaEmpty: 'Todavía no completó nadie.',
     roscaLate: 'Llegaron tarde',
+    roscaPlaying: 'Todavía jugando',
+    roscaProgress: (done: number, total: number) => `${done} de ${total}`,
     roscaSameName: 'Nombre repetido: pedile la pantalla',
     roscaDeliver: 'Marcar entregado',
     roscaUndeliver: 'Desmarcar entregado',
